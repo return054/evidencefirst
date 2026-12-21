@@ -1,0 +1,6 @@
+sku,quantity,warehouse
+Q-001,10,东仓
+Q-002,,西仓
+Q-002,15,西仓
+Q-003,unknown,东仓
+Q-004,-3,南仓

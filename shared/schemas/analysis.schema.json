@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://future-agi-agent.local/schemas/analysis.schema.json",
+  "title": "ANALYSIS",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol_version", "task_id", "task_version", "analysis_version", "analyst", "submitted_at", "execution_status", "step_results", "findings", "evidence_references", "conclusion", "handoff_to_reviewer"],
+  "properties": {
+    "protocol_version": {"const": "1.0.0"},
+    "task_id": {"type": "string", "minLength": 1},
+    "task_version": {"type": "string"},
+    "analysis_version": {"type": "string"},
+    "analyst": {"type": "string"},
+    "submitted_at": {"type": "string", "format": "date-time"},
+    "execution_status": {"enum": ["COMPLETED", "PARTIAL", "FAILED", "BLOCKED"]},
+    "step_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["step_id", "status"],
+        "properties": {
+          "step_id": {"type": "string"},
+          "status": {"enum": ["NOT_STARTED", "RUNNING", "SUCCEEDED", "FAILED", "NOT_EXECUTED", "BLOCKED"]},
+          "summary": {"type": "string"},
+          "evidence_ids": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["finding_id", "title", "classification", "conclusion_status", "description", "evidence_ids"],
+        "properties": {
+          "finding_id": {"type": "string"},
+          "title": {"type": "string"},
+          "classification": {"enum": ["FACT", "INFERENCE", "ASSUMPTION", "UNKNOWN", "UNVERIFIED"]},
+          "conclusion_status": {"enum": ["CONFIRMED", "SUPPORTED", "UNCONFIRMED", "CONTRADICTED"]},
+          "description": {"type": "string"},
+          "evidence_ids": {"type": "array", "items": {"type": "string"}},
+          "limitations": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "evidence_references": {"type": "array", "items": {"type": "string"}},
+    "unresolved_issues": {"type": "array", "items": {"type": "string"}},
+    "assumptions": {"type": "array", "items": {"type": "string"}},
+    "risk_observations": {"type": "array", "items": {"type": "string"}},
+    "conclusion": {"type": "string"},
+    "handoff_to_reviewer": {"type": "boolean"},
+    "metric_definitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string"},
+          "formula": {"type": "string"},
+          "evidence_ids": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}

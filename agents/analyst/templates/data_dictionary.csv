@@ -1,0 +1,4 @@
+field_name,data_type,business_meaning,required,primary_key,unit,null_policy,allowed_values
+sku,string,商品唯一编号,yes,yes,,reject,
+quantity,integer,库存数量,yes,no,件,reject,
+warehouse,string,仓库名称,no,no,,preserve,

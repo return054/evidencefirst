@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/reviewer/v3/review-result.schema.json",
+  "title": "Reviewer Agent Data Analysis Review Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_version", "task_id", "submission_id", "reviewer", "review_round",
+    "verdict", "overall_status", "input_completeness", "analysis_modes",
+    "requirement_checks", "data_quality_checks", "transformation_checks",
+    "statistical_checks", "visualization_checks", "conclusion_checks",
+    "reproducibility_checks", "security_checks", "evidence_checks", "findings",
+    "risk_assessment", "repair", "release_conditions", "limitations",
+    "review_summary", "final_authorization"
+  ],
+  "properties": {
+    "protocol_version": {"const": "3.0.0"},
+    "task_id": {"type": "string", "minLength": 1},
+    "submission_id": {"type": "string", "minLength": 1},
+    "reviewer": {"const": "Reviewer Agent"},
+    "review_round": {"type": "integer", "minimum": 0, "maximum": 2},
+    "verdict": {"enum": ["PASS", "RETURN", "BLOCKED"]},
+    "overall_status": {"enum": ["APPROVED", "NEEDS_REVISION", "BLOCKED"]},
+    "input_completeness": {"enum": ["COMPLETE", "PARTIAL", "INSUFFICIENT"]},
+    "analysis_modes": {"type": "array", "items": {"enum": ["DATA_PROFILING", "DATA_CLEANING", "SQL_ANALYTICS", "DESCRIPTIVE_STATS", "INFERENTIAL_STATS", "EXPERIMENT_ANALYSIS", "TIME_SERIES", "ML_EVALUATION", "VISUALIZATION_AUDIT", "BUSINESS_METRICS", "OTHER"]}},
+    "requirement_checks": {"type": "array", "items": {"$ref": "#/$defs/requirementCheck"}},
+    "data_quality_checks": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+    "transformation_checks": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+    "statistical_checks": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+    "visualization_checks": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+    "conclusion_checks": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+    "reproducibility_checks": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+    "security_checks": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+    "evidence_checks": {"type": "array", "items": {"$ref": "#/$defs/evidenceCheck"}},
+    "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}},
+    "risk_assessment": {"$ref": "#/$defs/riskAssessment"},
+    "repair": {"$ref": "#/$defs/repair"},
+    "release_conditions": {"type": "array", "items": {"type": "string"}},
+    "limitations": {"type": "array", "items": {"type": "string"}},
+    "review_summary": {"type": "string", "minLength": 1},
+    "final_authorization": {"type": "boolean"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"verdict": {"const": "PASS"}}, "required": ["verdict"]},
+      "then": {"properties": {"overall_status": {"const": "APPROVED"}, "final_authorization": {"const": true}, "repair": {"properties": {"allowed": {"const": false}}}}}
+    },
+    {
+      "if": {"properties": {"verdict": {"const": "RETURN"}}, "required": ["verdict"]},
+      "then": {"properties": {"overall_status": {"const": "NEEDS_REVISION"}, "final_authorization": {"const": false}, "repair": {"properties": {"allowed": {"const": true}}}, "review_round": {"maximum": 1}}}
+    },
+    {
+      "if": {"properties": {"verdict": {"const": "BLOCKED"}}, "required": ["verdict"]},
+      "then": {"properties": {"overall_status": {"const": "BLOCKED"}, "final_authorization": {"const": false}, "repair": {"properties": {"allowed": {"const": false}}}}}
+    }
+  ],
+  "$defs": {
+    "status": {"enum": ["VERIFIED", "PARTIALLY_VERIFIED", "UNVERIFIED", "CONTRADICTED", "NOT_EXECUTED", "NOT_APPLICABLE"]},
+    "risk": {"enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]},
+    "requirementCheck": {
+      "type": "object", "additionalProperties": false,
+      "required": ["requirement_id", "status", "mandatory", "evidence_ids", "reason"],
+      "properties": {
+        "requirement_id": {"type": "string"},
+        "status": {"$ref": "#/$defs/status"},
+        "mandatory": {"type": "boolean"},
+        "evidence_ids": {"type": "array", "items": {"type": "string"}},
+        "reason": {"type": "string"}
+      }
+    },
+    "check": {
+      "type": "object", "additionalProperties": false,
+      "required": ["check_id", "status", "evidence_ids", "reason", "verification_level"],
+      "properties": {
+        "check_id": {"type": "string"},
+        "status": {"$ref": "#/$defs/status"},
+        "evidence_ids": {"type": "array", "items": {"type": "string"}},
+        "reason": {"type": "string"},
+        "verification_level": {"enum": ["DECLARED", "OBSERVED", "INDEPENDENTLY_VERIFIED"]}
+      }
+    },
+    "evidenceCheck": {
+      "type": "object", "additionalProperties": false,
+      "required": ["evidence_id", "status", "reliability", "verification_level", "reason"],
+      "properties": {
+        "evidence_id": {"type": "string"},
+        "status": {"enum": ["VERIFIED", "PARTIALLY_VERIFIED", "UNVERIFIED", "CONTRADICTED"]},
+        "reliability": {"enum": ["HIGH", "MEDIUM", "LOW", "UNASSESSABLE"]},
+        "verification_level": {"enum": ["DECLARED", "OBSERVED", "INDEPENDENTLY_VERIFIED"]},
+        "reason": {"type": "string"}
+      }
+    },
+    "finding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["finding_id", "category", "severity", "status", "owner", "description", "impact", "evidence_ids", "required_action", "verification_method"],
+      "properties": {
+        "finding_id": {"type": "string"},
+        "category": {"enum": ["REQUIREMENT", "DATA_SOURCE", "DATA_QUALITY", "TRANSFORMATION", "STATISTICAL_METHOD", "CALCULATION", "VISUALIZATION", "CONCLUSION", "REPRODUCIBILITY", "SECURITY_PRIVACY", "DELIVERABLE", "REPORTING"]},
+        "severity": {"enum": ["P0", "P1", "P2", "P3"]},
+        "status": {"enum": ["OPEN", "RESOLVED", "NEW", "PARTIALLY_RESOLVED"]},
+        "owner": {"enum": ["PLANNER", "ANALYST", "USER", "EXTERNAL"]},
+        "description": {"type": "string"},
+        "impact": {"type": "string"},
+        "evidence_ids": {"type": "array", "items": {"type": "string"}},
+        "required_action": {"type": "string"},
+        "verification_method": {"type": "string"}
+      }
+    },
+    "riskAssessment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["data_quality_risk", "statistical_validity_risk", "privacy_risk", "scope_violation", "unresolved_p0_p1", "overall_risk"],
+      "properties": {
+        "data_quality_risk": {"$ref": "#/$defs/risk"},
+        "statistical_validity_risk": {"$ref": "#/$defs/risk"},
+        "privacy_risk": {"$ref": "#/$defs/risk"},
+        "scope_violation": {"type": "boolean"},
+        "unresolved_p0_p1": {"type": "integer", "minimum": 0},
+        "overall_risk": {"$ref": "#/$defs/risk"}
+      }
+    },
+    "repair": {
+      "type": "object", "additionalProperties": false,
+      "required": ["allowed", "rounds_used", "max_rounds", "instructions"],
+      "properties": {
+        "allowed": {"type": "boolean"},
+        "rounds_used": {"type": "integer", "minimum": 0, "maximum": 2},
+        "max_rounds": {"const": 2},
+        "instructions": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

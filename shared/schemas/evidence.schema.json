@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://future-agi-agent.local/schemas/evidence.schema.json",
+  "title": "EVIDENCE",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["evidence_id", "task_id", "evidence_type", "source", "source_location", "collected_at", "collection_method", "raw_reference", "integrity_status", "verification_status", "description"],
+  "properties": {
+    "evidence_id": {"type": "string", "minLength": 1},
+    "task_id": {"type": "string"},
+    "related_step_id": {"type": "string"},
+    "evidence_type": {"enum": ["E1", "E2", "E3", "E4", "E5"]},
+    "source": {"type": "string"},
+    "source_location": {"type": "string"},
+    "collected_at": {"type": "string", "format": "date-time"},
+    "collection_method": {"type": "string"},
+    "raw_reference": {"type": "string"},
+    "integrity_status": {"enum": ["HASHED", "NOT_HASHED"]},
+    "integrity_hash": {"type": ["string", "null"]},
+    "verification_status": {"enum": ["VERIFIED", "PARTIAL", "UNVERIFIED", "UNAVAILABLE"]},
+    "description": {"type": "string"}
+  }
+}

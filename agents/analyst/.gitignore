@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+workspace/data/
+workspace/raw/
+workspace/processed/
+workspace/evidence/
+workspace/reports/*
+!workspace/reports/.gitkeep
+*.db
+*.sqlite

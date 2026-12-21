@@ -1,0 +1,94 @@
+{
+  "protocol_version": "3.0.0",
+  "task_id": "DA-DEMO-001",
+  "submission_id": "SUB-001",
+  "review_round": 0,
+  "original_request": {
+    "source": "USER",
+    "content": "分析订单数据，计算每月订单数和订单金额，并交付可复现报告。",
+    "source_reference": "USER-REQ-001",
+    "received_at": null
+  },
+  "planner_task": {
+    "task_id": "DA-DEMO-001",
+    "task_version": "1.0.0",
+    "scope": ["按月统计订单数", "按月统计订单金额", "交付可复现报告"],
+    "out_of_scope": ["修改生产数据库", "删除原始记录"],
+    "permissions": ["读取用户提供的脱敏 CSV 文件"],
+    "analysis_questions": ["各月订单数量和订单金额是多少？"],
+    "acceptance_criteria": [
+      {"requirement_id": "REQ-001", "description": "每月订单数按唯一订单 ID 去重", "mandatory": true, "verification_method": "独立复算每月唯一订单 ID 数量"},
+      {"requirement_id": "REQ-002", "description": "每月订单金额按人民币元统计", "mandatory": true, "verification_method": "核对金额字段单位并独立复算月度合计"},
+      {"requirement_id": "REQ-003", "description": "交付可复现报告", "mandatory": true, "verification_method": "检查脚本、依赖、输入版本和运行说明"}
+    ],
+    "metric_definitions": [
+      {"metric": "monthly_orders", "definition": "每月去重 order_id 数量"},
+      {"metric": "monthly_amount", "definition": "每月 amount_yuan 合计"}
+    ],
+    "constraints": ["源数据只读"]
+  },
+  "analyst_report": {
+    "analyst_id": "Analyst Agent",
+    "execution_status": "COMPLETED",
+    "summary": "已完成月度订单数和订单金额统计。",
+    "completed_items": ["月度订单数", "月度订单金额", "报告"],
+    "failed_items": [],
+    "limitations": ["示例包不含真实业务文件，仅用于协议演示。"],
+    "declared_conclusions": [],
+    "known_issues": []
+  },
+  "data_assets": [
+    {
+      "data_id": "DATA-001",
+      "name": "orders_anonymized.csv",
+      "source_type": "USER_FILE",
+      "source_description": "用户提供的脱敏订单样例",
+      "location_reference": "evidence/EV-001",
+      "access_authorization": "CONFIRMED",
+      "version_or_snapshot": "user-upload-001",
+      "collected_at": null,
+      "row_count_declared": null,
+      "column_count_declared": null,
+      "sha256_declared": null,
+      "contains_personal_data": false
+    }
+  ],
+  "evidence_index": [
+    {
+      "evidence_id": "EV-001",
+      "type": "RAW_DATA",
+      "source": "用户提供文件",
+      "location": "evidence/orders_anonymized.csv",
+      "description": "脱敏订单原始数据；真实文件未随此示例 JSON 一同提供。",
+      "collected_at": null,
+      "data_version": "user-upload-001",
+      "sha256": null,
+      "verification_level": "DECLARED",
+      "contains_sensitive_data": false
+    },
+    {
+      "evidence_id": "EV-002",
+      "type": "SCRIPT",
+      "source": "Analyst 提交",
+      "location": "analysis/monthly_summary.py",
+      "description": "月度订单分析脚本的示例引用。",
+      "collected_at": null,
+      "data_version": "1.0.0",
+      "sha256": null,
+      "verification_level": "DECLARED",
+      "contains_sensitive_data": false
+    }
+  ],
+  "analysis_manifest": {
+    "analysis_type": ["DATA_PROFILING", "DESCRIPTIVE_STATS", "BUSINESS_METRICS"],
+    "methods": [{"name": "monthly groupby", "details": "按订单月份分组"}],
+    "transformations": [{"step": "parse order_date", "rule": "转换为日期类型"}],
+    "outputs": [{"name": "monthly_report.xlsx", "type": "XLSX"}],
+    "environment": {"python": "3.x", "pandas": "未提供具体版本"},
+    "execution_commands": [],
+    "random_seeds": [],
+    "dependencies": [{"name": "pandas", "version": "未提供"}]
+  },
+  "previous_review": null,
+  "analyst_declaration": {"evidence_complete": false, "known_failures_disclosed": true}
+}

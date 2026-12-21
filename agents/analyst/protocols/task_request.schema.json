@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Data Analyst Task Request",
+  "type": "object",
+  "required": [
+    "task_id",
+    "objective",
+    "source_files",
+    "acceptance_criteria"
+  ],
+  "properties": {
+    "task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task_name": {
+      "type": "string"
+    },
+    "task_version": {
+      "type": "string",
+      "default": "1.0"
+    },
+    "objective": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "primary_key": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "time_field": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "timezone": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "update_mode": {
+      "enum": [
+        "FULL_REFRESH",
+        "APPEND",
+        "UPSERT",
+        "DELTA_ANALYSIS"
+      ]
+    },
+    "metric_definitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "formula"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "formula": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "null_policy": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "sensitive_fields": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "delete_policy": {
+      "enum": [
+        "NO_DELETE",
+        "SOFT_DELETE_WITH_APPROVAL",
+        "NOT_APPLICABLE"
+      ]
+    }
+  },
+  "additionalProperties": true
+}

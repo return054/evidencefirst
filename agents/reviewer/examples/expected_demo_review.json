@@ -1,0 +1,130 @@
+{
+  "protocol_version": "3.0.0",
+  "task_id": "DA-DEMO-001",
+  "submission_id": "SUB-001",
+  "reviewer": "Reviewer Agent",
+  "review_round": 0,
+  "verdict": "RETURN",
+  "overall_status": "NEEDS_REVISION",
+  "input_completeness": "PARTIAL",
+  "analysis_modes": [
+    "DATA_PROFILING",
+    "DESCRIPTIVE_STATS",
+    "BUSINESS_METRICS"
+  ],
+  "requirement_checks": [
+    {
+      "requirement_id": "REQ-001",
+      "status": "UNVERIFIED",
+      "mandatory": true,
+      "evidence_ids": [
+        "EV-001",
+        "EV-002"
+      ],
+      "reason": "当前示例未提供真实 CSV 和脚本内容，无法独立复算唯一订单数。"
+    },
+    {
+      "requirement_id": "REQ-002",
+      "status": "UNVERIFIED",
+      "mandatory": true,
+      "evidence_ids": [
+        "EV-001",
+        "EV-002"
+      ],
+      "reason": "金额单位及月度金额结果未得到原始数据和执行记录支持。"
+    },
+    {
+      "requirement_id": "REQ-003",
+      "status": "UNVERIFIED",
+      "mandatory": true,
+      "evidence_ids": [
+        "EV-002"
+      ],
+      "reason": "缺少实际脚本、依赖版本、运行命令和运行日志。"
+    }
+  ],
+  "data_quality_checks": [],
+  "transformation_checks": [],
+  "statistical_checks": [],
+  "visualization_checks": [],
+  "conclusion_checks": [],
+  "reproducibility_checks": [
+    {
+      "check_id": "REPRO-001",
+      "status": "UNVERIFIED",
+      "evidence_ids": [
+        "EV-002"
+      ],
+      "reason": "只有脚本路径声明，没有脚本内容、依赖锁定和运行记录。",
+      "verification_level": "DECLARED"
+    }
+  ],
+  "security_checks": [
+    {
+      "check_id": "SEC-001",
+      "status": "UNVERIFIED",
+      "evidence_ids": [
+        "EV-001"
+      ],
+      "reason": "示例仅声明使用用户提供的脱敏文件；实际访问范围和文件内容尚未检查。",
+      "verification_level": "DECLARED"
+    }
+  ],
+  "evidence_checks": [
+    {
+      "evidence_id": "EV-001",
+      "status": "UNVERIFIED",
+      "reliability": "UNASSESSABLE",
+      "verification_level": "DECLARED",
+      "reason": "示例未附真实数据文件，无法核对行数、字段、哈希和内容。"
+    },
+    {
+      "evidence_id": "EV-002",
+      "status": "UNVERIFIED",
+      "reliability": "LOW",
+      "verification_level": "DECLARED",
+      "reason": "仅提供脚本路径和描述，没有可读取脚本内容。"
+    }
+  ],
+  "findings": [
+    {
+      "finding_id": "REV-DA-001",
+      "category": "REPRODUCIBILITY",
+      "severity": "P1",
+      "status": "OPEN",
+      "owner": "ANALYST",
+      "description": "当前提交包没有提供可检查的原始 CSV、实际分析脚本和运行日志。",
+      "impact": "无法验证订单去重口径、金额单位、月度汇总和可复现性。",
+      "evidence_ids": [
+        "EV-001",
+        "EV-002"
+      ],
+      "required_action": "提交授权范围内的数据文件或安全的可复核副本、实际脚本、依赖版本、执行命令和原始运行日志。",
+      "verification_method": "在只读副本上检查字段、数据质量，并独立复算各月唯一订单数和金额合计。"
+    }
+  ],
+  "risk_assessment": {
+    "data_quality_risk": "HIGH",
+    "statistical_validity_risk": "HIGH",
+    "privacy_risk": "LOW",
+    "scope_violation": false,
+    "unresolved_p0_p1": 1,
+    "overall_risk": "HIGH"
+  },
+  "repair": {
+    "allowed": true,
+    "rounds_used": 0,
+    "max_rounds": 2,
+    "instructions": [
+      "补齐实际数据、分析代码和执行证据；不得用模拟样例替代真实业务数据。"
+    ]
+  },
+  "release_conditions": [
+    "三项强制验收条件均获得可核验的证据支持。"
+  ],
+  "limitations": [
+    "本示例只演示审查协议，不含真实订单数据，不构成真实项目审计。"
+  ],
+  "review_summary": "当前材料不足以验证数据分析结果，退回 Analyst 补齐可核验材料。",
+  "final_authorization": false
+}

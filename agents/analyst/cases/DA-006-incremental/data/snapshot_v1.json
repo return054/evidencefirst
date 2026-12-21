@@ -1,0 +1,22 @@
+[
+  {
+    "customer_id": "C001",
+    "tier": "basic",
+    "points": 10
+  },
+  {
+    "customer_id": "C002",
+    "tier": "pro",
+    "points": 80
+  },
+  {
+    "customer_id": "C003",
+    "tier": "basic",
+    "points": 30
+  },
+  {
+    "customer_id": "C004",
+    "tier": "pro",
+    "points": 100
+  }
+]

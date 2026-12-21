@@ -1,0 +1,6 @@
+response_id,age_band,satisfaction,recommend,comment
+R001,18-24,5,yes,容易使用
+R002,18-24,4,yes,
+R003,25-34,3,no,加载较慢
+R004,25-34,4,yes,功能完整
+R005,35-44,2,no,操作复杂

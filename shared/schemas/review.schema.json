@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://future-agi-agent.local/schemas/review.schema.json",
+  "title": "REVIEW",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol_version", "task_id", "task_version", "analysis_version", "review_version", "reviewer", "reviewed_at", "decision", "checks", "findings", "final_answer"],
+  "properties": {
+    "protocol_version": {"const": "1.0.0"},
+    "task_id": {"type": "string", "minLength": 1},
+    "task_version": {"type": "string"},
+    "analysis_version": {"type": "string"},
+    "review_version": {"type": "string"},
+    "reviewer": {"type": "string"},
+    "reviewed_at": {"type": "string", "format": "date-time"},
+    "decision": {"enum": ["PASS", "REJECT", "BLOCKED", "FAIL"]},
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check_id", "status"],
+        "properties": {
+          "check_id": {"type": "string"},
+          "status": {"enum": ["PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE"]},
+          "evidence_refs": {"type": "array", "items": {"type": "string"}},
+          "note": {"type": "string"}
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["finding_id", "severity", "description", "impact", "evidence_refs", "violated_rule", "required_action", "blocks_release"],
+        "properties": {
+          "finding_id": {"type": "string"},
+          "severity": {"enum": ["S0", "S1", "S2", "S3", "S4"]},
+          "description": {"type": "string"},
+          "impact": {"type": "string"},
+          "evidence_refs": {"type": "array", "items": {"type": "string"}},
+          "violated_rule": {"type": "string"},
+          "required_action": {"type": "string"},
+          "blocks_release": {"type": "boolean"}
+        }
+      }
+    },
+    "blocking_issues": {"type": "array", "items": {"type": "string"}},
+    "required_fixes": {"type": "array", "items": {"type": "string"}},
+    "resubmission": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allowed": {"type": "boolean"},
+        "round": {"type": "integer", "minimum": 0, "maximum": 2},
+        "maximum_rounds": {"type": "integer", "const": 2}
+      }
+    },
+    "final_answer": {"type": "string"}
+  }
+}

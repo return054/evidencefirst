@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://future-agi-agent.local/schemas/dispute.schema.json",
+  "title": "DISPUTE",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["dispute_id", "task_id", "task_version", "analysis_version", "review_version", "initiated_by", "initiated_at", "challenged_findings", "dispute_reason", "status"],
+  "properties": {
+    "dispute_id": {"type": "string", "minLength": 1},
+    "task_id": {"type": "string"},
+    "task_version": {"type": "string"},
+    "analysis_version": {"type": "string"},
+    "review_version": {"type": "string"},
+    "initiated_by": {"type": "string"},
+    "initiated_at": {"type": "string", "format": "date-time"},
+    "challenged_findings": {"type": "array", "items": {"type": "string"}},
+    "dispute_reason": {"type": "string"},
+    "supporting_evidence": {"type": "array", "items": {"type": "string"}},
+    "requested_resolution": {"type": "string"},
+    "status": {"enum": ["OPEN", "UNDER_REVIEW", "RESOLVED", "REJECTED", "CLOSED"]},
+    "resolution": {"type": "string"}
+  }
+}

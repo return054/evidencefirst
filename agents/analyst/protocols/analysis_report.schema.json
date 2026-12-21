@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Data Analyst Report",
+  "type": "object",
+  "required": [
+    "task_id",
+    "status",
+    "source_summary",
+    "findings",
+    "limitations"
+  ],
+  "properties": {
+    "task_id": {
+      "type": "string"
+    },
+    "report_version": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "COMPLETED_PENDING_REVIEW",
+        "PARTIAL",
+        "BLOCKED",
+        "FAILED",
+        "INSUFFICIENT_DATA"
+      ]
+    },
+    "source_summary": {
+      "type": "object"
+    },
+    "quality_summary": {
+      "type": "object"
+    },
+    "metric_definitions": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "claim_type",
+          "claim"
+        ],
+        "properties": {
+          "claim_type": {
+            "enum": [
+              "FACT",
+              "INFERENCE",
+              "HYPOTHESIS",
+              "UNKNOWN",
+              "CONFLICT",
+              "NOT_TESTED"
+            ]
+          },
+          "claim": {
+            "type": "string"
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "deliverables": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": true
+}
