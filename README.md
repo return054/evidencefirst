@@ -108,6 +108,19 @@ uvicorn app:app --host 0.0.0.0 --port 8000
 
 Messages that look like the business-case question run the business-case path; other messages run the generic three-agent orchestration. See `docs/FUTURE_AGI_INTEGRATION.md`.
 
+## Live analytics console
+
+A split-screen web console makes the decision process visible in real time: business-analysis
+conversation on the left, data-quality and evidence checks on the right, execution events at the bottom.
+
+```powershell
+uvicorn console:app --host 0.0.0.0 --port 8001
+```
+
+Then open `http://127.0.0.1:8001`. Tick "故障注入演示" to show the controlled dedup mistake being
+rejected by the rule check and fixed on rework. Use the case dropdown to switch between the small
+passing demo and the large blocked case.
+
 ## Tests
 
 No API key needed:
@@ -136,6 +149,8 @@ orchestrator.py         # three-agent orchestration + rework
 business_analyst.py     # business-case analysis engine
 run_business_case.py    # live demo entry
 app.py                  # OpenAI-compatible HTTP entrypoint for Future AGI
+console.py              # live analytics console (web UI + SSE)
+console/index.html      # console frontend
 requirements.txt        # HTTP service dependencies
 Dockerfile              # container definition for Future AGI Code connect
 tests/                  # offline self-tests

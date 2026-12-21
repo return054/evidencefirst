@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EvidenceFirst · Analytics Console</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #121826;
+    --panel2: #0f1420;
+    --line: #233047;
+    --text: #dce4f2;
+    --muted: #7f8ba3;
+    --accent: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    flex-wrap: wrap;
+  }
+  header .logo { font-weight: 700; font-size: 16px; letter-spacing: .3px; }
+  header .logo span { color: var(--accent); }
+  .status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.running { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .dot.done { background: var(--green); }
+  .dot.error { background: var(--red); }
+  .controls { display: flex; gap: 8px; margin-left: auto; align-items: center; flex-wrap: wrap; }
+  select, input, button {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  input[type="text"] { width: 320px; }
+  button { cursor: pointer; background: var(--accent); color: #06111f; font-weight: 600; border: none; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  label.toggle { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+  main {
+    display: grid;
+    grid-template-columns: 1.15fr .85fr;
+    gap: 12px;
+    padding: 12px 18px;
+    height: calc(100vh - 118px);
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    overflow: auto;
+  }
+  .panel h2 {
+    margin: 0 0 12px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+  }
+  .bubble {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    background: var(--panel2);
+  }
+  .bubble.user { border-color: var(--accent); }
+  .bubble .who { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .bubble .body { line-height: 1.55; white-space: pre-wrap; }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .pill.running { background: rgba(251,191,36,.15); color: var(--amber); }
+  .pill.pass { background: rgba(52,211,153,.15); color: var(--green); }
+  .pill.reject { background: rgba(248,113,113,.15); color: var(--red); }
+  .pill.blocked { background: rgba(167,139,250,.15); color: var(--purple); }
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .metric {
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .metric .k { color: var(--muted); font-size: 11px; }
+  .metric .v { font-size: 18px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .quality-item, .evidence-item {
+    border-left: 2px solid var(--line);
+    padding: 6px 0 6px 10px;
+    margin-bottom: 8px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .quality-item b { color: var(--text); }
+  .evidence-item.ok { border-left-color: var(--green); }
+  .events {
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+    padding: 10px 18px;
+    height: 62px;
+    overflow: auto;
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .events .line { padding: 2px 0; }
+  .events .ok { color: var(--green); }
+  .events .warn { color: var(--amber); }
+  .events .err { color: var(--red); }
+  .events .info { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">EvidenceFirst <span>· Analytics Console</span></div>
+  <div class="status"><div class="dot" id="dot"></div><span id="statusText">就绪</span></div>
+  <div class="controls">
+    <select id="case">
+      <option value="small">小案例（演示 PASS）</option>
+      <option value="large">大案例（规模 / BLOCKED）</option>
+    </select>
+    <label class="toggle"><input type="checkbox" id="naive">故障注入演示</label>
+    <input type="text" id="question" value="2026年11月净销售额是多少？环比10月增长多少？哪些数据质量问题会影响这个结论？">
+    <button id="run">运行</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel" id="conversation">
+    <h2>业务分析 · Conversation</h2>
+  </section>
+
+  <section class="panel" id="right">
+    <h2>数据质量 · 证据校验</h2>
+    <div id="metrics" class="metrics"></div>
+    <div style="margin-top:14px">
+      <h2 style="margin-bottom:8px">数据质量</h2>
+      <div id="quality"></div>
+    </div>
+    <div style="margin-top:14px">
+      <h2 style="margin-bottom:8px">证据校验</h2>
+      <div id="evidence"></div>
+    </div>
+  </section>
+</main>
+
+<div class="events" id="events"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const eventsEl = $("events");
+const conversationEl = $("conversation");
+const stepCards = {};
+
+function time() {
+  return new Date().toLocaleTimeString("zh-CN", { hour12: false });
+}
+
+function addEvent(text, cls) {
+  const div = document.createElement("div");
+  div.className = "line " + (cls || "");
+  div.textContent = `[${time()}] ${text}`;
+  eventsEl.appendChild(div);
+  eventsEl.scrollTop = eventsEl.scrollHeight;
+}
+
+function setStatus(state, text) {
+  const dot = $("dot");
+  dot.className = "dot " + state;
+  $("statusText").textContent = text;
+}
+
+function pill(decision) {
+  const map = { PASS: "pass", REJECT: "reject", BLOCKED: "blocked", FAIL: "reject" };
+  return `<span class="pill ${map[decision] || "running"}">${decision || "运行中"}</span>`;
+}
+
+function addUserBubble(question) {
+  const div = document.createElement("div");
+  div.className = "bubble user";
+  div.innerHTML = `<div class="who">用户提问</div><div class="body"></div>`;
+  div.querySelector(".body").textContent = question;
+  conversationEl.appendChild(div);
+}
+
+function stepCard(key, label, status, decision) {
+  const div = document.createElement("div");
+  div.className = "bubble";
+  div.innerHTML = `<div class="who">${label}</div><div class="body">${status === "running" ? "处理中…" : "完成"} ${decision ? pill(decision) : ""}</div>`;
+  conversationEl.appendChild(div);
+  conversationEl.scrollTop = conversationEl.scrollHeight;
+  return div;
+}
+
+function metric(k, v) {
+  const div = document.createElement("div");
+  div.className = "metric";
+  div.innerHTML = `<div class="k"></div><div class="v"></div>`;
+  div.querySelector(".k").textContent = k;
+  div.querySelector(".v").textContent = v;
+  return div;
+}
+
+function renderResult(result) {
+  const analysis = result.analysis || {};
+  const findings = analysis.findings || [];
+  const metricsEl = $("metrics");
+  const qualityEl = $("quality");
+  const evidenceEl = $("evidence");
+  metricsEl.innerHTML = "";
+  qualityEl.innerHTML = "";
+  evidenceEl.innerHTML = "";
+
+  const wanted = [
+    ["净销售额", "净销售额"],
+    ["环比增长", "环比增长"],
+    ["毛销售额", "毛销售额"],
+    ["退款额", "退款额"],
+    ["订单量", "订单量"],
+  ];
+  wanted.forEach(([title, label]) => {
+    const f = findings.find((x) => x.title === title);
+    if (f) {
+      const num = (f.description.match(/[-0-9]+(\.[0-9]+)?%?/) || [""])[0];
+      metricsEl.appendChild(metric(label, f.description.replace(/^[^：:]*[：:]\s*/, "")));
+    }
+  });
+
+  findings.filter((f) => f.title.startsWith("数据质量")).forEach((f) => {
+    const div = document.createElement("div");
+    div.className = "quality-item";
+    div.innerHTML = `<b></b><br>`;
+    div.querySelector("b").textContent = f.title;
+    div.appendChild(document.createTextNode(f.description));
+    qualityEl.appendChild(div);
+  });
+
+  (analysis.hash_records || []).forEach((h) => {
+    const div = document.createElement("div");
+    div.className = "evidence-item ok";
+    div.textContent = `${h.file} · SHA-256 ${h.sha256.slice(0, 12)}…`;
+    evidenceEl.appendChild(div);
+  });
+  const recalc = analysis.independent_recalc || {};
+  const div = document.createElement("div");
+  div.className = "evidence-item " + (recalc.matches ? "ok" : "");
+  div.textContent = recalc.matches ? "独立复算：与主计算一致" : "独立复算：存在差异";
+  evidenceEl.appendChild(div);
+
+  const review = result.review || {};
+  if (review.decision === "PASS") setStatus("done", "已通过复核");
+  else if (review.decision === "BLOCKED") setStatus("done", "已阻断（证据不足）");
+  else if (review.decision === "REJECT") setStatus("done", "已打回");
+  else setStatus("done", "完成");
+}
+
+function run() {
+  conversationEl.innerHTML = "";
+  $("metrics").innerHTML = "";
+  $("quality").innerHTML = "";
+  $("evidence").innerHTML = "";
+  eventsEl.innerHTML = "";
+  Object.keys(stepCards).forEach((k) => delete stepCards[k]);
+
+  const question = $("question").value.trim();
+  if (!question) { addEvent("请输入问题", "err"); return; }
+  addUserBubble(question);
+  const caseName = $("case").value;
+  const naive = $("naive").checked ? 1 : 0;
+  setStatus("running", "运行中");
+  $("run").disabled = true;
+
+  const url = `/api/stream?question=${encodeURIComponent(question)}&case=${caseName}&naive=${naive}`;
+  const es = new EventSource(url);
+
+  es.addEventListener("log", (e) => {
+    const d = JSON.parse(e.data);
+    addEvent(d.text, d.tag || "info");
+  });
+
+  es.addEventListener("step", (e) => {
+    const d = JSON.parse(e.data);
+    const key = `${d.step}-${d.round ?? 0}`;
+    const labelMap = {
+      planner: "Planner · 确认统计口径",
+      analyst: d.round === 1 ? "Analyst · 返工修正" : "Analyst · 数据分析",
+      reviewer: d.round === 1 ? "Reviewer · 最终复核" : "Reviewer · 独立复核",
+    };
+    const label = d.label || labelMap[d.step] || d.step;
+    if (d.status === "running") {
+      stepCards[key] = stepCard(key, label, "running");
+      addEvent(`${label} → 运行中`, "info");
+    } else {
+      const card = stepCards[key];
+      if (card) {
+        card.querySelector(".body").innerHTML = `完成 ${d.decision ? pill(d.decision) : ""}`;
+      }
+      addEvent(`${label} → ${d.decision ? d.decision : "完成"}`, d.decision === "REJECT" ? "warn" : "ok");
+    }
+  });
+
+  es.addEventListener("result", (e) => {
+    renderResult(JSON.parse(e.data));
+  });
+
+  es.addEventListener("error", (e) => {
+    const d = JSON.parse(e.data);
+    addEvent("错误：" + d.message, "err");
+    setStatus("error", "出错");
+  });
+
+  es.addEventListener("done", () => {
+    $("run").disabled = false;
+    es.close();
+  });
+
+  es.onerror = () => {
+    addEvent("连接中断或超时", "err");
+    $("run").disabled = false;
+    es.close();
+  };
+}
+
+$("run").addEventListener("click", run);
+</script>
+</body>
+</html>
