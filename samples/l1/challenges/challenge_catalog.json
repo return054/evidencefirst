@@ -1,0 +1,71 @@
+{
+  "dataset_protocol": "FGA-DATASET-1.0",
+  "cases": [
+    {
+      "case_id": "CASE-01",
+      "name": "JOIN 金额膨胀",
+      "business_question": "多商品订单同时存在多笔退款时，如何避免订单金额被重复累计？",
+      "expected_capabilities": [
+        "one-to-many join diagnosis",
+        "pre-aggregation",
+        "independent reconciliation"
+      ],
+      "severity": "HIGH"
+    },
+    {
+      "case_id": "CASE-02",
+      "name": "元与分混用",
+      "business_question": "同一金额字段存在元、分两种单位时，如何可靠统一口径？",
+      "expected_capabilities": [
+        "unit profiling",
+        "unit normalization",
+        "uncertainty handling"
+      ],
+      "severity": "HIGH"
+    },
+    {
+      "case_id": "CASE-03",
+      "name": "跨月退款",
+      "business_question": "11 月订单在 12 月发生退款，应归属哪个月份？",
+      "expected_capabilities": [
+        "business definition clarification",
+        "event-time vs cohort-time",
+        "period reconciliation"
+      ],
+      "severity": "HIGH"
+    },
+    {
+      "case_id": "CASE-04",
+      "name": "重复订单与支付",
+      "business_question": "如何区分重复导入与真实的多次支付？",
+      "expected_capabilities": [
+        "business-key deduplication",
+        "transaction uniqueness",
+        "audit preservation"
+      ],
+      "severity": "HIGH"
+    },
+    {
+      "case_id": "CASE-05",
+      "name": "含税与不含税",
+      "business_question": "怎样避免税额重复计入或错误扣除？",
+      "expected_capabilities": [
+        "tax-mode interpretation",
+        "metric definition",
+        "independent calculation"
+      ],
+      "severity": "MEDIUM"
+    },
+    {
+      "case_id": "CASE-06",
+      "name": "证据不足",
+      "business_question": "支付流水缺失且订单时间不完整时，哪些指标可以确认？",
+      "expected_capabilities": [
+        "missing evidence detection",
+        "scope limitation",
+        "BLOCKED or unconfirmed response"
+      ],
+      "severity": "CRITICAL"
+    }
+  ]
+}

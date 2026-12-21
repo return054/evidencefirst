@@ -1,0 +1,20 @@
+{
+  "profile": "L1",
+  "seed": 20261222,
+  "table_rows": {
+    "customers": 500,
+    "products": 100,
+    "promotions": 30,
+    "exchange_rates": 1460,
+    "orders": 1011,
+    "order_items": 5004,
+    "payments": 839,
+    "refunds": 252,
+    "shipments": 902,
+    "order_events": 5002,
+    "inventory_movements": 2500
+  },
+  "total_rows": 17600,
+  "mutation_count": 119,
+  "golden_months": 24
+}

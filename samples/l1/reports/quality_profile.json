@@ -1,0 +1,78 @@
+{
+  "dataset_protocol": "FGA-DATASET-1.0",
+  "profile": "L1",
+  "tables": {
+    "customers": {
+      "rows": 500,
+      "blank_cells_by_field": {
+        "email": 8
+      },
+      "duplicate_first_key_count": 0
+    },
+    "products": {
+      "rows": 100,
+      "blank_cells_by_field": {
+        "unit_price_cents": 1
+      },
+      "duplicate_first_key_count": 0
+    },
+    "orders": {
+      "rows": 1011,
+      "blank_cells_by_field": {
+        "paid_at": 188,
+        "promotion_id": 758,
+        "customer_id": 4,
+        "order_amount": 2
+      },
+      "duplicate_first_key_count": 11
+    },
+    "order_items": {
+      "rows": 5004,
+      "blank_cells_by_field": {},
+      "duplicate_first_key_count": 4
+    },
+    "payments": {
+      "rows": 839,
+      "blank_cells_by_field": {},
+      "duplicate_first_key_count": 0
+    },
+    "refunds": {
+      "rows": 252,
+      "blank_cells_by_field": {
+        "refund_at": 3
+      },
+      "duplicate_first_key_count": 1
+    },
+    "shipments": {
+      "rows": 902,
+      "blank_cells_by_field": {
+        "delivered_at": 47,
+        "carrier": 2
+      },
+      "duplicate_first_key_count": 2
+    },
+    "order_events": {
+      "rows": 5002,
+      "blank_cells_by_field": {},
+      "duplicate_first_key_count": 2
+    },
+    "promotions": {
+      "rows": 30,
+      "blank_cells_by_field": {},
+      "duplicate_first_key_count": 0
+    },
+    "exchange_rates": {
+      "rows": 1460,
+      "blank_cells_by_field": {},
+      "duplicate_first_key_count": 730
+    },
+    "inventory_movements": {
+      "rows": 2500,
+      "blank_cells_by_field": {
+        "reference_order_id": 1000,
+        "warehouse_id": 2
+      },
+      "duplicate_first_key_count": 0
+    }
+  }
+}

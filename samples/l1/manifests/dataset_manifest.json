@@ -1,0 +1,83 @@
+{
+  "dataset_protocol": "FGA-DATASET-1.0",
+  "generator_version": "1.0.0",
+  "profile": "L1",
+  "seed": 20261222,
+  "synthetic_data": true,
+  "period": {
+    "start": "2025-01-01",
+    "end": "2026-12-31",
+    "months": 24
+  },
+  "business_definition": "净销售额按原订单月份归属；只计算生成器内部的成功支付且 PAID 的 CNY 订单；商品金额按明细折扣后金额；成功退款回归原订单月份；不进行税额归一化。该标准答案用于合成评测，不代表会计口径。",
+  "tables": {
+    "customers": {
+      "path": "raw/customers.csv",
+      "rows": 500,
+      "sha256": "9631ddd5f3882b17885863797572b7f6dd71418597616d8654e639618c25560f",
+      "bytes": 32927
+    },
+    "products": {
+      "path": "raw/products.csv",
+      "rows": 100,
+      "sha256": "da7b415dca915e7d491e65e29f1f897340daecc30601d4fc29253bcc3e4bfe95",
+      "bytes": 4344
+    },
+    "orders": {
+      "path": "raw/orders.csv",
+      "rows": 1011,
+      "sha256": "5fc64162187061aa7ae07302242bafed26fcb02725c40900668cfcc31a685469",
+      "bytes": 126274
+    },
+    "order_items": {
+      "path": "raw/order_items.csv",
+      "rows": 5004,
+      "sha256": "441f9f7c6b6ef6bfc915fca9181cd3c72beb07ab9e0adee4dfea3fec4dae7b0c",
+      "bytes": 361465
+    },
+    "payments": {
+      "path": "raw/payments.csv",
+      "rows": 839,
+      "sha256": "79f4f42867b84d4a2453e083b6b0dcd98254c6ea32f40772ee840217729cadd0",
+      "bytes": 84952
+    },
+    "refunds": {
+      "path": "raw/refunds.csv",
+      "rows": 252,
+      "sha256": "04e2134670a7c7ee6de5bc0a55a05daf2ff7f47d55f3930597a4441309ada3eb",
+      "bytes": 25463
+    },
+    "shipments": {
+      "path": "raw/shipments.csv",
+      "rows": 902,
+      "sha256": "53cb3595a82dbf5cab224579a3aee2ecb2a8c12b50af5a37c163a2b46a4cc6b5",
+      "bytes": 76969
+    },
+    "order_events": {
+      "path": "raw/order_events.csv",
+      "rows": 5002,
+      "sha256": "46fd3d11278cb873d3bf24e5151dedb5401ce069dbaca2ac25e398299b70c373",
+      "bytes": 318197
+    },
+    "promotions": {
+      "path": "raw/promotions.csv",
+      "rows": 30,
+      "sha256": "9fd2026c740cb15fc9265aaae9ac3ad5c0abf76710eb7c4023ab5b7f0284e38e",
+      "bytes": 1859
+    },
+    "exchange_rates": {
+      "path": "raw/exchange_rates.csv",
+      "rows": 1460,
+      "sha256": "1772ee46b5fcb96046a1861575793294186a83f9cfbe883c748e7cd7f8f520ae",
+      "bytes": 78874
+    },
+    "inventory_movements": {
+      "path": "raw/inventory_movements.csv",
+      "rows": 2500,
+      "sha256": "b7800b24e642e7b7573bbea897a16fbb643c4408364c1281a8cc7cb0608cb149",
+      "bytes": 166584
+    }
+  },
+  "total_rows": 17600,
+  "warning": "所有记录均为合成数据，不代表真实企业交易。private_eval 目录必须与 Agent 工作区隔离。"
+}
