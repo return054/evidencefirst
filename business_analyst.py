@@ -124,6 +124,42 @@ def analyze(naive=False, case_dir=None):
     missing_products = sorted(item_product_ids - set(product_ids))
     product_counter = Counter(product_ids)
     duplicate_products = sorted(k for k, v in product_counter.items() if v > 1)
+    order_by_id = {o["order_id"]: o for o in orders}
+    product_category = {}
+    for p in products:
+        product_category.setdefault(p["product_id"], p.get("category") or "未分类")
+    category_sales = {}
+    category_items = {}
+    for i in items:
+        order = order_by_id.get(i.get("order_id"))
+        if not order or (order.get("status") or "paid") != "paid":
+            continue
+        if not (order.get("order_date") or "").startswith("2026-11"):
+            continue
+        unit = i.get("unit")
+        if unit not in ("yuan", "fen"):
+            continue
+        try:
+            amount = float(i["unit_amount"]) * float(i["quantity"])
+        except (TypeError, ValueError):
+            continue
+        if unit == "fen":
+            amount = amount / 100
+        amount = round(amount, 2)
+        category = product_category.get(i.get("product_id"), "未匹配主数据")
+        category_sales[category] = round(category_sales.get(category, 0) + amount, 2)
+        category_items[category] = category_items.get(category, 0) + 1
+    category_breakdown = [
+        {"category": c, "sales": s, "items": category_items.get(c, 0)}
+        for c, s in sorted(category_sales.items(), key=lambda kv: kv[1], reverse=True)
+    ]
+    nov_status_counter = Counter(
+        (o.get("status") or "unknown") for o in orders if (o.get("order_date") or "").startswith("2026-11")
+    )
+    status_breakdown = [
+        {"status": s, "count": c}
+        for s, c in sorted(nov_status_counter.items(), key=lambda kv: kv[1], reverse=True)
+    ]
     valid_refunds = [r for r in refunds if r.get("order_id") in paid_order_ids]
     refund_counter = Counter(r["order_id"] for r in valid_refunds)
     multi_refund_orders = sorted(k for k, v in refund_counter.items() if v > 1)
@@ -488,6 +524,8 @@ def analyze(naive=False, case_dir=None):
         "rules_text": rules_text,
         "rules_file": "business_rules.md",
         "reconciliation": reconciliation,
+        "category_breakdown": category_breakdown,
+        "status_breakdown": status_breakdown,
         "execution_log": execution_log,
         "data_preview": data_preview,
         "transformations": transformations,

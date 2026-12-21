@@ -115,6 +115,12 @@
   }
   .quality-item b { color: var(--text); }
   .evidence-item.ok { border-left-color: var(--green); }
+  .chart-title { font-size: 11px; color: var(--muted); margin: 14px 0 8px; text-transform: uppercase; letter-spacing: .5px; }
+  .bar-row { display: grid; grid-template-columns: 118px 1fr 96px; gap: 8px; align-items: center; margin-bottom: 7px; font-size: 12px; }
+  .bar-label { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { background: var(--panel2); border-radius: 4px; height: 10px; overflow: hidden; }
+  .bar-fill { background: linear-gradient(90deg, var(--accent), var(--purple)); height: 100%; border-radius: 4px; }
+  .bar-val { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
   .events {
     border-top: 1px solid var(--line);
     background: var(--panel);
@@ -162,6 +168,10 @@
     <div style="margin-top:14px">
       <h2 style="margin-bottom:8px">证据校验</h2>
       <div id="evidence"></div>
+    </div>
+    <div style="margin-top:14px">
+      <h2 style="margin-bottom:8px">分类与分布</h2>
+      <div id="charts"></div>
     </div>
   </section>
 </main>
@@ -223,15 +233,38 @@ function metric(k, v) {
   return div;
 }
 
+function barChart(container, title, rows) {
+  const data = rows.filter((r) => Number.isFinite(r.value) && r.value > 0);
+  if (!data.length) return;
+  const wrap = document.createElement("div");
+  const head = document.createElement("div");
+  head.className = "chart-title";
+  head.textContent = title;
+  wrap.appendChild(head);
+  const max = Math.max(...data.map((r) => r.value));
+  data.forEach((r) => {
+    const row = document.createElement("div");
+    row.className = "bar-row";
+    row.innerHTML = `<span class="bar-label"></span><div class="bar-track"><div class="bar-fill"></div></div><span class="bar-val"></span>`;
+    row.querySelector(".bar-label").textContent = r.label;
+    row.querySelector(".bar-fill").style.width = (r.value / max * 100).toFixed(1) + "%";
+    row.querySelector(".bar-val").textContent = Number(r.value).toLocaleString("zh-CN");
+    wrap.appendChild(row);
+  });
+  container.appendChild(wrap);
+}
+
 function renderResult(result) {
   const analysis = result.analysis || {};
   const findings = analysis.findings || [];
   const metricsEl = $("metrics");
   const qualityEl = $("quality");
   const evidenceEl = $("evidence");
+  const chartsEl = $("charts");
   metricsEl.innerHTML = "";
   qualityEl.innerHTML = "";
   evidenceEl.innerHTML = "";
+  chartsEl.innerHTML = "";
 
   const wanted = [
     ["净销售额", "净销售额"],
@@ -269,6 +302,35 @@ function renderResult(result) {
   div.textContent = recalc.matches ? "独立复算：与主计算一致" : "独立复算：存在差异";
   evidenceEl.appendChild(div);
 
+  const rec = analysis.reconciliation || {};
+  const m = rec.metrics || {};
+  if (m.net_oct != null && m.net_nov != null) {
+    barChart(chartsEl, "月度净销售额对比（元）", [
+      { label: "10月", value: m.net_oct },
+      { label: "11月", value: m.net_nov },
+    ]);
+  }
+  const qc = rec.quality_counts || {};
+  const dedup = rec.dedup || {};
+  barChart(chartsEl, "数据质量缺陷分布（条）", [
+    { label: "重复订单", value: dedup.duplicate_order_ids },
+    { label: "缺失支付时间", value: qc.missing_payment_all },
+    { label: "单位混用(fen)", value: qc.fen_items },
+    { label: "缺失商品引用", value: qc.missing_products },
+    { label: "重复商品ID", value: qc.duplicate_products },
+    { label: "一单多退款", value: qc.multi_refund_orders },
+    { label: "孤儿明细", value: qc.orphan_items },
+    { label: "已取消订单", value: qc.cancelled_nov },
+  ]);
+  const cats = analysis.category_breakdown || [];
+  if (cats.length) {
+    barChart(chartsEl, "11月分品类销售（元，Top 8）", cats.slice(0, 8).map((c) => ({ label: c.category, value: c.sales })));
+  }
+  const status = analysis.status_breakdown || [];
+  if (status.length) {
+    barChart(chartsEl, "11月订单状态分布（单）", status.map((s) => ({ label: s.status, value: s.count })));
+  }
+
   const review = result.review || {};
   if (review.decision === "PASS") setStatus("done", "已通过复核");
   else if (review.decision === "BLOCKED") setStatus("done", "已阻断（证据不足）");
@@ -281,6 +343,7 @@ function run() {
   $("metrics").innerHTML = "";
   $("quality").innerHTML = "";
   $("evidence").innerHTML = "";
+  $("charts").innerHTML = "";
   eventsEl.innerHTML = "";
   Object.keys(stepCards).forEach((k) => delete stepCards[k]);
 
