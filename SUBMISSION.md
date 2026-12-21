@@ -20,7 +20,7 @@ The demo uses a pre-announced fault injection (`--naive-demo`) to show the Revie
 
 ## Repository
 
-https://github.com/<your-account>/evidencefirst
+https://github.com/return054/evidencefirst
 
 ## Demo video
 
