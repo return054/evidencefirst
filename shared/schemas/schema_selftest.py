@@ -12,6 +12,7 @@ POSITIVE = {
         "created_at": "2026-12-22T09:00:00+09:00",
         "created_by": "Planner Agent",
         "objective": "分析销售数据",
+        "source_files": ["sales.csv"],
         "scope": {"included": ["sales.csv"], "excluded": ["生产库"]},
         "authorization": {"max_level": "L1", "allowed_actions": ["读文件"], "prohibited_actions": ["写生产"]},
         "execution_steps": [{

@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import sys
+from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CASE = os.path.join(HERE, "samples", "business_case")
@@ -13,14 +14,16 @@ def _now():
     return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
 
 
-def _read(name):
-    with open(os.path.join(CASE, name), "r", encoding="utf-8-sig", newline="") as fh:
+def _read(name, case_dir=None):
+    case_dir = case_dir or CASE
+    with open(os.path.join(case_dir, name), "r", encoding="utf-8-sig", newline="") as fh:
         return list(csv.DictReader(fh))
 
 
-def _sha(name):
+def _sha(name, case_dir=None):
+    case_dir = case_dir or CASE
     digest = hashlib.sha256()
-    with open(os.path.join(CASE, name), "rb") as fh:
+    with open(os.path.join(case_dir, name), "rb") as fh:
         for chunk in iter(lambda: fh.read(65536), b""):
             digest.update(chunk)
     return digest.hexdigest()
@@ -35,8 +38,14 @@ def _sha_py(name):
 
 
 def _metrics(orders, refunds, dedup):
+    paid_order_ids = {r["order_id"] for r in orders if (r.get("status") or "paid") == "paid"}
+
     def period(rows, month):
-        return [r for r in rows if r["order_date"].startswith(month)]
+        return [
+            r for r in rows
+            if (r.get("order_date") or "").startswith(month)
+            and (r.get("status") or "paid") == "paid"
+        ]
 
     def gross(rows):
         seen = set()
@@ -56,8 +65,10 @@ def _metrics(orders, refunds, dedup):
     oct_ = period(orders, "2026-10")
     gross_nov, count_nov = gross(nov)
     gross_oct, _ = gross(oct_)
-    refund_nov = sum(float(r["refund_amount"]) for r in refunds if r["refund_date"].startswith("2026-11"))
-    refund_oct = sum(float(r["refund_amount"]) for r in refunds if r["refund_date"].startswith("2026-10"))
+    refund_nov = round(sum(float(r["refund_amount"]) for r in refunds if (r.get("refund_date") or "").startswith("2026-11") and r.get("order_id") in paid_order_ids), 2)
+    refund_oct = round(sum(float(r["refund_amount"]) for r in refunds if (r.get("refund_date") or "").startswith("2026-10") and r.get("order_id") in paid_order_ids), 2)
+    gross_nov = round(gross_nov, 2)
+    gross_oct = round(gross_oct, 2)
     net_nov = round(gross_nov - refund_nov, 2)
     net_oct = round(gross_oct - refund_oct, 2)
     mom = round((net_nov - net_oct) / net_oct * 100, 1) if net_oct else None
@@ -73,31 +84,69 @@ def _metrics(orders, refunds, dedup):
     }
 
 
-def load_case():
+def load_case(case_dir=None):
     return {
-        "orders": _read("orders.csv"),
-        "items": _read("order_items.csv"),
-        "refunds": _read("refunds.csv"),
-        "products": _read("products.csv"),
+        "orders": _read("orders.csv", case_dir),
+        "items": _read("order_items.csv", case_dir),
+        "refunds": _read("refunds.csv", case_dir),
+        "products": _read("products.csv", case_dir),
     }
 
 
-def analyze(naive=False):
-    data = load_case()
+def analyze(naive=False, case_dir=None):
+    case_dir = case_dir or CASE
+    data = load_case(case_dir)
+    rules_text = ""
+    rules_path = os.path.join(case_dir, "business_rules.md")
+    if os.path.isfile(rules_path):
+        with open(rules_path, "r", encoding="utf-8") as fh:
+            rules_text = fh.read()
     orders = data["orders"]
     items = data["items"]
     refunds = data["refunds"]
     products = data["products"]
     metrics = _metrics(orders, refunds, dedup=not naive)
+    dedup_metrics = _metrics(orders, refunds, dedup=True)
+    naive_metrics = _metrics(orders, refunds, dedup=False)
+    dup_delta = round(naive_metrics["gross_nov"] - dedup_metrics["gross_nov"], 2)
 
     product_ids = [p["product_id"] for p in products]
     item_product_ids = {i["product_id"] for i in items}
-    duplicate_orders = sorted({o["order_id"] for o in orders if sum(1 for x in orders if x["order_id"] == o["order_id"]) > 1})
+    by_order = {}
+    for o in orders:
+        by_order.setdefault(o["order_id"], []).append(o["gross_amount"])
+    duplicate_orders = sorted(oid for oid, amounts in by_order.items() if len(amounts) > 1)
+    conflicting_duplicates = sorted(oid for oid, amounts in by_order.items() if len(amounts) > 1 and len(set(amounts)) > 1)
+    all_order_ids = set(by_order)
+    paid_order_ids = {o["order_id"] for o in orders if (o.get("status") or "paid") == "paid"}
     missing_payment = [o["order_id"] for o in orders if not (o.get("payment_time") or "").strip()]
     fen_items = [i["item_id"] for i in items if i.get("unit") == "fen"]
     missing_products = sorted(item_product_ids - set(product_ids))
-    duplicate_products = sorted({p for p in product_ids if product_ids.count(p) > 1})
-    multi_refund_orders = sorted({r["order_id"] for r in refunds if sum(1 for x in refunds if x["order_id"] == r["order_id"]) > 1})
+    product_counter = Counter(product_ids)
+    duplicate_products = sorted(k for k, v in product_counter.items() if v > 1)
+    valid_refunds = [r for r in refunds if r.get("order_id") in paid_order_ids]
+    refund_counter = Counter(r["order_id"] for r in valid_refunds)
+    multi_refund_orders = sorted(k for k, v in refund_counter.items() if v > 1)
+    refund_nov_all = round(sum(float(r["refund_amount"]) for r in refunds if (r.get("refund_date") or "").startswith("2026-11")), 2)
+    refund_excluded_nov = round(refund_nov_all - metrics["refund_nov"], 2)
+    refunds_on_nonpaid = [r["refund_id"] for r in refunds if r.get("order_id") in all_order_ids and r.get("order_id") not in paid_order_ids]
+    orphan_items = [i["item_id"] for i in items if i.get("order_id") not in all_order_ids]
+    orphan_refunds = [r["refund_id"] for r in refunds if r.get("order_id") not in all_order_ids]
+    nov_rows = [o for o in orders if (o.get("order_date") or "").startswith("2026-11")]
+    nov_paid = [o for o in nov_rows if (o.get("status") or "paid") == "paid"]
+    nov_unique_paid = {o["order_id"] for o in nov_paid}
+    cancelled_nov = sorted({o["order_id"] for o in nov_rows if (o.get("status") or "paid") != "paid"})
+    dup_nov_rows = sum(1 for o in nov_paid if len(by_order.get(o["order_id"], [])) > 1)
+    missing_nov = [o["order_id"] for o in nov_paid if not (o.get("payment_time") or "").strip()]
+
+    def _sample(values, limit=8):
+        values = list(values)
+        if not values:
+            return "无"
+        shown = ", ".join(str(v) for v in values[:limit])
+        if len(values) > limit:
+            shown += f" 等 {len(values)} 项"
+        return shown
 
     evidence = [
         {
@@ -106,12 +155,12 @@ def analyze(naive=False):
             "related_step_id": "STEP-001",
             "evidence_type": "E1",
             "source": "orders.csv",
-            "source_location": os.path.join(CASE, "orders.csv"),
+            "source_location": os.path.join(case_dir, "orders.csv"),
             "collected_at": _now(),
             "collection_method": "csv.DictReader",
             "raw_reference": "orders.csv",
             "integrity_status": "HASHED",
-            "integrity_hash": _sha("orders.csv"),
+            "integrity_hash": _sha("orders.csv", case_dir),
             "verification_status": "VERIFIED",
             "description": f"订单原始数据，{len(orders)} 行",
         },
@@ -120,12 +169,12 @@ def analyze(naive=False):
             "task_id": "TASK-BIZCASE",
             "evidence_type": "E1",
             "source": "refunds.csv",
-            "source_location": os.path.join(CASE, "refunds.csv"),
+            "source_location": os.path.join(case_dir, "refunds.csv"),
             "collected_at": _now(),
             "collection_method": "csv.DictReader",
             "raw_reference": "refunds.csv",
             "integrity_status": "HASHED",
-            "integrity_hash": _sha("refunds.csv"),
+            "integrity_hash": _sha("refunds.csv", case_dir),
             "verification_status": "VERIFIED",
             "description": f"退款原始数据，{len(refunds)} 行",
         },
@@ -134,12 +183,12 @@ def analyze(naive=False):
             "task_id": "TASK-BIZCASE",
             "evidence_type": "E1",
             "source": "order_items.csv",
-            "source_location": os.path.join(CASE, "order_items.csv"),
+            "source_location": os.path.join(case_dir, "order_items.csv"),
             "collected_at": _now(),
             "collection_method": "csv.DictReader",
             "raw_reference": "order_items.csv",
             "integrity_status": "HASHED",
-            "integrity_hash": _sha("order_items.csv"),
+            "integrity_hash": _sha("order_items.csv", case_dir),
             "verification_status": "VERIFIED",
             "description": f"订单明细，{len(items)} 行",
         },
@@ -148,12 +197,12 @@ def analyze(naive=False):
             "task_id": "TASK-BIZCASE",
             "evidence_type": "E1",
             "source": "products.csv",
-            "source_location": os.path.join(CASE, "products.csv"),
+            "source_location": os.path.join(case_dir, "products.csv"),
             "collected_at": _now(),
             "collection_method": "csv.DictReader",
             "raw_reference": "products.csv",
             "integrity_status": "HASHED",
-            "integrity_hash": _sha("products.csv"),
+            "integrity_hash": _sha("products.csv", case_dir),
             "verification_status": "VERIFIED",
             "description": f"商品主数据，{len(products)} 行",
         },
@@ -166,12 +215,13 @@ def analyze(naive=False):
             "classification": "FACT",
             "conclusion_status": "CONFIRMED",
             "description": (
-                f"orders 存在重复订单：{duplicate_orders or '无'}。"
-                "重复行字段完全一致（订单金额、状态、日期一致），保留首条对金额无影响。"
+                f"orders 存在重复订单：{_sample(duplicate_orders)}（共 {len(duplicate_orders)} 个重复 ID；"
+                f"其中金额冲突的重复 {len(conflicting_duplicates)} 个：{_sample(conflicting_duplicates, 4)}）。"
+                "去重规则：按 CSV 出现顺序保留首条，不按金额排序。"
                 + (
-                    "影响类型：已量化。当前未去重，重复订单 O-1002 已计入指标，导致毛销售额虚增 800（毛=3600，净=3350，环比=123.33%）。"
+                    f"影响类型：已量化。当前未去重，重复订单被重复计入，毛销售额虚增 {dup_delta}（毛={metrics['gross_nov']}，净={metrics['net_nov']}，环比={metrics['mom']}%）。"
                     if naive
-                    else "影响类型：已量化。若未去重会虚增 800；已按 order_id 去重并保留首条，不计入指标（毛=2800，净=2550，环比=70.0%）。"
+                    else f"影响类型：已量化。若未去重会虚增 {dup_delta}；已按 order_id 去重并保留首条（毛={metrics['gross_nov']}，净={metrics['net_nov']}，环比={metrics['mom']}%）。"
                 )
             ),
             "evidence_ids": ["EVD-001"],
@@ -182,7 +232,7 @@ def analyze(naive=False):
             "classification": "FACT",
             "conclusion_status": "CONFIRMED",
             "description": (
-                f"缺失 payment_time 的订单：{missing_payment or '无'}。"
+                f"缺失 payment_time 的订单：全量 {len(missing_payment)} 条（其中当期 paid 订单 {len(missing_nov)} 条）。"
                 "影响类型：不适用（对本期净销售额）；本期归属按 order_date。"
             ),
             "evidence_ids": ["EVD-001"],
@@ -193,7 +243,7 @@ def analyze(naive=False):
             "classification": "FACT",
             "conclusion_status": "CONFIRMED",
             "description": (
-                f"unit=fen 的明细：{fen_items or '无'}。"
+                f"unit=fen 的明细：{_sample(fen_items)}（共 {len(fen_items)} 条）。"
                 "影响类型：已量化（对本期净额影响为 0）；净销售额取自 orders.gross_amount，不取自明细；影响分产品/明细金额统计。"
             ),
             "evidence_ids": ["EVD-003"],
@@ -204,10 +254,8 @@ def analyze(naive=False):
             "classification": "FACT",
             "conclusion_status": "CONFIRMED",
             "description": (
-                f"缺失产品引用 {missing_products or '无'}；重复 product_id {duplicate_products or '无'}。"
+                f"缺失产品引用：{_sample(missing_products)}（共 {len(missing_products)} 个）；重复 product_id：{_sample(duplicate_products)}（共 {len(duplicate_products)} 个）。"
                 "影响类型：待确认。不影响订单级净销售额；影响分产品维度，需补录主数据后再量化。"
-                "链路证明：净销售额=orders.gross_amount-refunds.refund_amount，不经过 products，故 P2/P4 不影响订单级指标。"
-                "分产品影响：I-4 引用缺失 P4（1 条无法映射）；P2 在 products 重复（分产品汇总会把 P2 计重）。"
             ),
             "evidence_ids": ["EVD-003", "EVD-004"],
         },
@@ -269,8 +317,9 @@ def analyze(naive=False):
             "conclusion_status": "CONFIRMED",
             "description": (
                 "纳入规则：仅统计 status=paid 的订单；gross_amount 单位为元；"
+                "退款仅计入 order_id 属于 paid 订单的 refunds；"
                 "订单归期按 order_date；退款归期按 refund_date；"
-                "缺失 payment_time 不影响归期。口径来源：samples/business_case/business_rules.md §1-§6。"
+                "缺失 payment_time 不影响归期。口径来源：business_rules.md §1-§6。"
             ),
             "evidence_ids": ["EVD-001", "EVD-002"],
         },
@@ -280,8 +329,10 @@ def analyze(naive=False):
             "classification": "FACT",
             "conclusion_status": "CONFIRMED",
             "description": (
-                "订单逐行标记：O-1001 正常；O-1002 重复（2 行，字段完全一致）；"
-                "O-1003 payment_time 缺失；O-1004 正常；O-1005/O-1006 为10月订单，不计入当期。"
+                f"订单逐行核对：当期 paid 订单 {len(nov_paid)} 行、去重后 {len(nov_unique_paid)} 单；"
+                f"重复订单 {len(duplicate_orders)} 个（重复行 {dup_nov_rows} 行）；"
+                f"payment_time 缺失 {len(missing_nov)} 条；"
+                f"status 非 paid（如 cancelled）{len(cancelled_nov)} 条，不计入指标。"
             ),
             "evidence_ids": ["EVD-001"],
         },
@@ -291,20 +342,33 @@ def analyze(naive=False):
             "classification": "INFERENCE",
             "conclusion_status": "SUPPORTED",
             "description": (
-                "refunds 中 O-1002 有两笔退款：R-1=200.00（2026-11-06）、R-2=50.00（2026-11-07），"
-                "refund_id 不同、日期不同，按当前口径均计入 11 月退款额（合计 250）。"
-                "影响类型：待确认。无法从现有数据验证 R-2 是否为重复退款；"
-                "若 R-2 为重复，净销售额将 +50，环比变为 73.33%（当前 70.0%）。"
+                f"refunds 中同一有效订单有多笔退款的订单：{_sample(multi_refund_orders)}（共 {len(multi_refund_orders)} 个），每笔分别计入。"
+                f"退款纳入规则：仅计入 order_id 属于 paid 订单的退款；11 月退款合计 {metrics['refund_nov']}，"
+                f"其中孤儿退款与挂在非 paid 订单的退款被排除 {refund_excluded_nov}（11 月全量退款 {refund_nov_all}）。"
+                "影响类型：待确认。无法仅凭现有数据验证多笔退款中是否存在重复退款。"
             ),
             "evidence_ids": ["EVD-002"],
+        },
+        {
+            "finding_id": "FIND-014",
+            "title": "数据质量：关联孤儿记录",
+            "classification": "FACT",
+            "conclusion_status": "CONFIRMED",
+            "description": (
+                f"order_items 引用不存在的 order_id：{_sample(orphan_items)}（共 {len(orphan_items)} 条）；"
+                f"refunds 引用不存在的 order_id：{_sample(orphan_refunds)}（共 {len(orphan_refunds)} 条）。"
+                "影响类型：待确认。JOIN 关联时会遗漏或无法归属，影响分产品/订单级明细统计；"
+                "按当前口径，订单级净销售额取自 orders 与 refunds 的全量汇总。"
+            ),
+            "evidence_ids": ["EVD-002", "EVD-003"],
         },
     ]
 
     source_summary = [
-        {"data_id": "EVD-001", "name": "orders.csv", "row_count": len(orders), "column_count": 5, "sha256": _sha("orders.csv")},
-        {"data_id": "EVD-002", "name": "refunds.csv", "row_count": len(refunds), "column_count": 4, "sha256": _sha("refunds.csv")},
-        {"data_id": "EVD-003", "name": "order_items.csv", "row_count": len(items), "column_count": 6, "sha256": _sha("order_items.csv")},
-        {"data_id": "EVD-004", "name": "products.csv", "row_count": len(products), "column_count": 3, "sha256": _sha("products.csv")},
+        {"data_id": "EVD-001", "name": "orders.csv", "row_count": len(orders), "column_count": 5, "sha256": _sha("orders.csv", case_dir)},
+        {"data_id": "EVD-002", "name": "refunds.csv", "row_count": len(refunds), "column_count": 4, "sha256": _sha("refunds.csv", case_dir)},
+        {"data_id": "EVD-003", "name": "order_items.csv", "row_count": len(items), "column_count": 6, "sha256": _sha("order_items.csv", case_dir)},
+        {"data_id": "EVD-004", "name": "products.csv", "row_count": len(products), "column_count": 3, "sha256": _sha("products.csv", case_dir)},
     ]
     independent = _metrics(orders, refunds, dedup=True)
     independent_recalc = {
@@ -320,6 +384,45 @@ def analyze(naive=False):
         {"file": "run_business_case.py", "sha256": _sha_py("run_business_case.py")},
         {"file": "business_analyst.py", "sha256": _sha_py("business_analyst.py")},
     ]
+    reconciliation = {
+        "dedup": {
+            "orders_rows_before": len(orders),
+            "nov_paid_rows": len(nov_paid),
+            "nov_unique_orders": len(nov_unique_paid),
+            "duplicate_order_ids": len(duplicate_orders),
+            "conflicting_duplicates": len(conflicting_duplicates),
+            "gross_nov_naive": naive_metrics["gross_nov"],
+            "gross_nov_dedup": dedup_metrics["gross_nov"],
+            "gross_delta": dup_delta,
+        },
+        "refunds": {
+            "nov_all": refund_nov_all,
+            "nov_valid": metrics["refund_nov"],
+            "nov_excluded": refund_excluded_nov,
+            "oct_valid": metrics["refund_oct"],
+            "orphan_refunds": len(orphan_refunds),
+            "refunds_on_nonpaid": len(refunds_on_nonpaid),
+        },
+        "quality_counts": {
+            "missing_payment_all": len(missing_payment),
+            "missing_payment_nov_paid": len(missing_nov),
+            "fen_items": len(fen_items),
+            "missing_products": len(missing_products),
+            "duplicate_products": len(duplicate_products),
+            "multi_refund_orders": len(multi_refund_orders),
+            "orphan_items": len(orphan_items),
+            "cancelled_nov": len(cancelled_nov),
+        },
+        "metrics": {
+            "gross_nov": metrics["gross_nov"],
+            "refund_nov": metrics["refund_nov"],
+            "net_nov": metrics["net_nov"],
+            "gross_oct": metrics["gross_oct"],
+            "refund_oct": metrics["refund_oct"],
+            "net_oct": metrics["net_oct"],
+            "mom": metrics["mom"],
+        },
+    }
     execution_log = [
         f"environment: python {sys.version.split()[0]}",
         "command: python run_business_case.py",
@@ -337,10 +440,10 @@ def analyze(naive=False):
         {"file": "products.csv", "rows": products[:6]},
     ]
     hash_records = [
-        {"file": "orders.csv", "sha256": _sha("orders.csv")},
-        {"file": "refunds.csv", "sha256": _sha("refunds.csv")},
-        {"file": "order_items.csv", "sha256": _sha("order_items.csv")},
-        {"file": "products.csv", "sha256": _sha("products.csv")},
+        {"file": "orders.csv", "sha256": _sha("orders.csv", case_dir)},
+        {"file": "refunds.csv", "sha256": _sha("refunds.csv", case_dir)},
+        {"file": "order_items.csv", "sha256": _sha("order_items.csv", case_dir)},
+        {"file": "products.csv", "sha256": _sha("products.csv", case_dir)},
     ]
     transformations = [
         "过滤 orders.order_date 为 2026-11 的记录作为当期",
@@ -382,6 +485,9 @@ def analyze(naive=False):
             {"name": "纳入范围", "formula": "status=paid；gross_amount 单位为元", "evidence_ids": ["EVD-001"]},
         ],
         "source_summary": source_summary,
+        "rules_text": rules_text,
+        "rules_file": "business_rules.md",
+        "reconciliation": reconciliation,
         "execution_log": execution_log,
         "data_preview": data_preview,
         "transformations": transformations,

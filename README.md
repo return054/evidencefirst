@@ -48,6 +48,31 @@ In that mode, the first analysis (without deduplication) wrongly reports net sal
 
 The standard answer is stored in `samples/business_case/ground_truth.json`.
 
+## Large-scale stress case
+
+For stress and eval there is a second, much larger dirty dataset:
+
+```powershell
+python run_business_case.py --case large
+python tests/large_case_consistency.py
+```
+
+It contains about 10k orders, 25k line items and 1.5k refunds with nine planted issue types:
+duplicate orders (including conflicting amounts), missing payment time, fen/yuan mixing, missing and
+duplicate product references, orphan items and refunds, multiple refunds per order, and cancelled orders.
+
+The data is generated deterministically and writes its own `ground_truth.json`:
+
+```powershell
+cd samples/large_case
+python generate_data.py
+```
+
+On this larger case the Reviewer deliberately blocks: it refuses to sign off until the analysis ships
+fully reproducible inputs and resolves the sensitivity of the "keep first row" deduplication rule when
+duplicate amounts conflict. The numbers themselves are independently validated offline by
+`tests/large_case_consistency.py` against `ground_truth.json`.
+
 ## Integrity note
 
 The wrong number in `--naive-demo` is a controlled, pre-announced fault injection used only to demonstrate the Reviewer's independent rejection and the rework loop. The system does not claim that the model naturally made the mistake and then self-corrected. Reviewer rejection is independently covered by `tests/reviewer_case_manifest.json` (40 cases).
@@ -90,6 +115,7 @@ No API key needed:
 ```powershell
 python tests/business_case_consistency.py
 python tests/workflow_tests.py
+python tests/large_case_consistency.py
 python shared/schemas/schema_selftest.py
 ```
 
@@ -104,6 +130,7 @@ shared/
   schemas/   # unified JSON schemas + validator
   GLOSSARY.md
 samples/business_case/  # dirty data, business rules, ground truth
+samples/large_case/     # generated large dirty data + generator + ground truth
 llm.py                  # DeepSeek LLM layer (curl, JSON mode, retry)
 orchestrator.py         # three-agent orchestration + rework
 business_analyst.py     # business-case analysis engine

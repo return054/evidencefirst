@@ -23,7 +23,7 @@
 ## 4. 指标定义
 
 - 毛销售额（gross_sales）= Σ 去重后 `orders.gross_amount`（元）。
-- 退款额（refund_total）= Σ `refunds.refund_amount`（元）。
+- 退款额（refund_total）= Σ `refunds.refund_amount`（元），仅计入 `refund_date` 落在统计期、且 `refunds.order_id` 存在于 `orders` 且对应订单 `status=paid` 的退款；孤儿退款（order_id 不存在）与已取消订单的退款不计入，需单独标记并量化影响。
 - 净销售额（net_sales）= 毛销售额 − 退款额。
 - 订单量（order_count）= 去重后 `order_id` 数量。
 - 环比增长率 = (当期净销售额 − 上期净销售额) / 上期净销售额 × 100%；上期为 0 时记为 UNKNOWN。
