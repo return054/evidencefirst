@@ -6,372 +6,458 @@
 <title>EvidenceFirst · Analytics Console</title>
 <style>
   :root {
-    --bg: #0b0f17;
-    --panel: #121826;
-    --panel2: #0f1420;
-    --line: #233047;
-    --text: #dce4f2;
-    --muted: #7f8ba3;
-    --accent: #38bdf8;
+    --bg: #05080f;
+    --panel: #0a101c;
+    --panel2: #0d1524;
+    --line: #1b2940;
+    --line2: #243a5e;
+    --text: #dbe6f7;
+    --muted: #6d7f9f;
+    --cyan: #22d3ee;
+    --blue: #38bdf8;
+    --purple: #a78bfa;
     --green: #34d399;
     --amber: #fbbf24;
     --red: #f87171;
-    --purple: #a78bfa;
+    --font: "Cascadia Mono", "JetBrains Mono", Consolas, "Microsoft YaHei", monospace;
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
     margin: 0;
-    background: var(--bg);
+    background: radial-gradient(1200px 500px at 80% -10%, rgba(56,189,248,.08), transparent), var(--bg);
     color: var(--text);
-    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    font-size: 14px;
+    font-family: var(--font);
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
   }
-  header {
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #1e2f4d; border-radius: 4px; }
+
+  header { padding: 12px 18px 8px; }
+  .top {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 18px;
-    border-bottom: 1px solid var(--line);
-    background: var(--panel);
+    gap: 14px;
     flex-wrap: wrap;
   }
-  header .logo { font-weight: 700; font-size: 16px; letter-spacing: .3px; }
-  header .logo span { color: var(--accent); }
-  .status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-  .dot.running { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
-  .dot.done { background: var(--green); }
-  .dot.error { background: var(--red); }
-  .controls { display: flex; gap: 8px; margin-left: auto; align-items: center; flex-wrap: wrap; }
-  select, input, button {
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand .name {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .brand .sub { font-size: 11px; color: var(--muted); letter-spacing: 2px; }
+  .controls { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  select, input[type="text"], button {
     background: var(--panel2);
     color: var(--text);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: 7px;
     padding: 8px 10px;
-    font-size: 13px;
+    font-size: 12px;
+    font-family: var(--font);
+    outline: none;
   }
-  input[type="text"] { width: 320px; }
-  button { cursor: pointer; background: var(--accent); color: #06111f; font-weight: 600; border: none; }
-  button:disabled { opacity: .5; cursor: not-allowed; }
-  label.toggle { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+  select:focus, input:focus { border-color: var(--cyan); }
+  button { cursor: pointer; }
+  button.primary {
+    background: linear-gradient(90deg, var(--cyan), var(--blue));
+    color: #03121e;
+    font-weight: 700;
+    border: none;
+    box-shadow: 0 0 14px rgba(34,211,238,.25);
+  }
+  button.ghost { background: transparent; border-color: var(--line2); color: var(--muted); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  label.toggle { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; cursor: pointer; }
+  input[type="checkbox"] { accent-color: var(--cyan); }
+
+  #verdict {
+    margin-top: 12px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--muted);
+    border-radius: 8px;
+    background: var(--panel);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #verdict .state { font-weight: 700; letter-spacing: 1px; font-size: 13px; }
+  #verdict .desc { color: var(--muted); font-size: 11px; }
+  #verdict.running { border-left-color: var(--amber); }
+  #verdict.running .state { color: var(--amber); }
+  #verdict.pass { border-left-color: var(--green); }
+  #verdict.pass .state { color: var(--green); }
+  #verdict.reject { border-left-color: var(--red); }
+  #verdict.reject .state { color: var(--red); }
+  #verdict.blocked { border-left-color: var(--purple); }
+  #verdict.blocked .state { color: var(--purple); }
+
+  .chatbar { display: none; gap: 8px; padding: 10px 18px; border-top: 1px solid var(--line); background: var(--panel); }
+  .chatbar input { flex: 1; }
+
   main {
+    flex: 1;
     display: grid;
-    grid-template-columns: 1.15fr .85fr;
+    grid-template-columns: 1.08fr .92fr;
     gap: 12px;
     padding: 12px 18px;
-    height: calc(100vh - 118px);
+    min-height: 0;
   }
   .panel {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 14px;
-    overflow: auto;
-  }
-  .panel h2 {
-    margin: 0 0 12px;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--muted);
-  }
-  .bubble {
+    background: linear-gradient(180deg, var(--panel), var(--panel2));
     border: 1px solid var(--line);
     border-radius: 10px;
+    padding: 14px;
+    overflow: auto;
+    min-height: 0;
+  }
+  .panel > .cap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .cap .tag { color: var(--cyan); }
+
+  .node {
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .node:last-child { border-bottom: none; }
+  .node .dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid var(--line2);
+    margin-top: 3px;
+  }
+  .node.done .dot { background: var(--green); border-color: var(--green); box-shadow: 0 0 8px rgba(52,211,153,.5); }
+  .node.running .dot { background: transparent; border-color: var(--amber); box-shadow: 0 0 8px rgba(251,191,36,.5); animation: pulse 1s infinite; }
+  .node.reject .dot { background: var(--red); border-color: var(--red); }
+  .node .title { font-weight: 600; }
+  .node .sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .node .pill { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+  .pill.pass { background: rgba(52,211,153,.14); color: var(--green); }
+  .pill.reject { background: rgba(248,113,113,.14); color: var(--red); }
+  .pill.blocked { background: rgba(167,139,250,.16); color: var(--purple); }
+  .pill.running { background: rgba(251,191,36,.14); color: var(--amber); }
+  @keyframes pulse { 50% { opacity: .4; } }
+
+  .bubble {
+    border: 1px solid var(--line);
+    border-radius: 9px;
     padding: 10px 12px;
     margin-bottom: 10px;
     background: var(--panel2);
+    line-height: 1.6;
   }
-  .bubble.user { border-color: var(--accent); }
-  .bubble .who { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-  .bubble .body { line-height: 1.55; white-space: pre-wrap; }
-  .pill {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-  }
-  .pill.running { background: rgba(251,191,36,.15); color: var(--amber); }
-  .pill.pass { background: rgba(52,211,153,.15); color: var(--green); }
-  .pill.reject { background: rgba(248,113,113,.15); color: var(--red); }
-  .pill.blocked { background: rgba(167,139,250,.15); color: var(--purple); }
-  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .metric {
-    background: var(--panel2);
+  .bubble.user { border-color: rgba(34,211,238,.4); }
+  .bubble .who { color: var(--muted); font-size: 10px; letter-spacing: 1px; margin-bottom: 4px; }
+  .bubble .body { white-space: pre-wrap; }
+
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .kpi {
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: 9px;
     padding: 10px 12px;
+    background: var(--panel2);
   }
-  .metric .k { color: var(--muted); font-size: 11px; }
-  .metric .v { font-size: 18px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .quality-item, .evidence-item {
+  .kpi .k { color: var(--muted); font-size: 10px; letter-spacing: 1px; }
+  .kpi .v { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .kpi.accent .v { color: var(--cyan); }
+
+  .chart { margin-bottom: 14px; }
+  .chart .ttl { color: var(--muted); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+  .chart svg { width: 100%; height: auto; }
+  .chart text { fill: var(--muted); font-size: 10px; font-family: var(--font); }
+
+  .evline {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 5px 0;
     border-left: 2px solid var(--line);
-    padding: 6px 0 6px 10px;
-    margin-bottom: 8px;
+    margin-left: 4px;
+    padding-left: 10px;
     color: var(--muted);
-    line-height: 1.45;
+    font-size: 11px;
+    line-height: 1.5;
   }
-  .quality-item b { color: var(--text); }
-  .evidence-item.ok { border-left-color: var(--green); }
-  .chart-title { font-size: 11px; color: var(--muted); margin: 14px 0 8px; text-transform: uppercase; letter-spacing: .5px; }
-  .bar-row { display: grid; grid-template-columns: 118px 1fr 96px; gap: 8px; align-items: center; margin-bottom: 7px; font-size: 12px; }
-  .bar-label { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bar-track { background: var(--panel2); border-radius: 4px; height: 10px; overflow: hidden; }
-  .bar-fill { background: linear-gradient(90deg, var(--accent), var(--purple)); height: 100%; border-radius: 4px; }
-  .bar-val { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-  .chatbar { display: none; gap: 8px; padding: 10px 18px; align-items: center; border-bottom: 1px solid var(--line); background: var(--panel); }
-  .chatbar input { flex: 1; }
-  .events {
+  .evline.ok { border-left-color: var(--green); }
+  .evline.warn { border-left-color: var(--amber); }
+  .evline.err { border-left-color: var(--red); }
+
+  footer {
     border-top: 1px solid var(--line);
     background: var(--panel);
-    padding: 10px 18px;
-    height: 62px;
+    padding: 8px 18px;
+    max-height: 110px;
     overflow: auto;
-    font-family: "Cascadia Mono", Consolas, monospace;
-    font-size: 12px;
+    font-size: 11px;
     color: var(--muted);
   }
-  .events .line { padding: 2px 0; }
-  .events .ok { color: var(--green); }
-  .events .warn { color: var(--amber); }
-  .events .err { color: var(--red); }
-  .events .info { color: var(--accent); }
+  footer .cap { color: var(--muted); font-size: 10px; letter-spacing: 1.5px; margin-bottom: 6px; }
+  footer .line { padding: 2px 0; white-space: pre-wrap; }
+  footer .ok { color: var(--green); }
+  footer .warn { color: var(--amber); }
+  footer .err { color: var(--red); }
+  footer .info { color: var(--cyan); }
 </style>
 </head>
 <body>
 <header>
-  <div class="logo">EvidenceFirst <span>· Analytics Console</span></div>
-  <div class="status"><div class="dot" id="dot"></div><span id="statusText">就绪</span></div>
-  <div class="controls">
-    <select id="mode">
-      <option value="analyze">分析</option>
-      <option value="chat">对话</option>
-    </select>
-    <select id="case">
-      <option value="small">小案例（演示 PASS）</option>
-      <option value="large">大案例（规模 / BLOCKED）</option>
-      <option value="upload">上传的数据</option>
-    </select>
-    <label class="toggle"><input type="checkbox" id="naive">故障注入演示</label>
-    <input type="file" id="files" multiple accept=".csv" style="display:none">
-    <button id="uploadBtn" title="上传 orders.csv / order_items.csv / refunds.csv / products.csv">上传CSV</button>
-    <input type="text" id="question" value="2026年11月净销售额是多少？环比10月增长多少？哪些数据质量问题会影响这个结论？">
-    <button id="run">运行</button>
+  <div class="top">
+    <div class="brand">
+      <span class="name">EVIDENCEFIRST</span>
+      <span class="sub">ANALYTICS CONSOLE</span>
+    </div>
+    <div class="controls">
+      <select id="mode">
+        <option value="analyze">分析模式</option>
+        <option value="chat">对话模式</option>
+      </select>
+      <select id="case">
+        <option value="small">小案例 · PASS</option>
+        <option value="large">大案例 · 规模</option>
+        <option value="upload">上传数据</option>
+      </select>
+      <label class="toggle"><input type="checkbox" id="naive">故障注入</label>
+      <input type="file" id="files" multiple accept=".csv" style="display:none">
+      <button class="ghost" id="uploadBtn">上传CSV</button>
+      <button class="primary" id="run">运行</button>
+    </div>
+  </div>
+  <div id="verdict">
+    <span class="state" id="verdictState">READY</span>
+    <span class="desc" id="verdictDesc">选择案例并运行，系统将展示可信结论的产生过程</span>
   </div>
 </header>
 
 <div class="chatbar" id="chatBar">
   <input type="text" id="chatInput" placeholder="和 EvidenceFirst 对话，回车发送">
-  <button id="send">发送</button>
+  <button class="primary" id="send">发送</button>
 </div>
 
 <main>
-  <section class="panel" id="conversation">
-    <h2>业务分析 · Conversation</h2>
+  <section class="panel" id="leftPanel">
+    <div class="cap"><span>分析进程 · PROCESS</span><span class="tag">PLANNER → ANALYST → REVIEWER</span></div>
+    <div id="timeline"></div>
   </section>
 
-  <section class="panel" id="right">
-    <h2>数据质量 · 证据校验</h2>
-    <div id="metrics" class="metrics"></div>
-    <div style="margin-top:14px">
-      <h2 style="margin-bottom:8px">数据质量</h2>
-      <div id="quality"></div>
-    </div>
-    <div style="margin-top:14px">
-      <h2 style="margin-bottom:8px">证据校验</h2>
-      <div id="evidence"></div>
-    </div>
-    <div style="margin-top:14px">
-      <h2 style="margin-bottom:8px">分类与分布</h2>
-      <div id="charts"></div>
-    </div>
+  <section class="panel" id="rightPanel">
+    <div class="cap"><span>决策仪表盘 · DASHBOARD</span></div>
+    <div class="kpis" id="kpis"></div>
+    <div id="charts"></div>
+    <div class="cap"><span>证据校验 · EVIDENCE</span></div>
+    <div id="evidence"></div>
   </section>
 </main>
 
-<div class="events" id="events"></div>
+<footer>
+  <div class="cap">审计轨迹 · AUDIT TRAIL</div>
+  <div id="audit"></div>
+</footer>
 
 <script>
 const $ = (id) => document.getElementById(id);
-const eventsEl = $("events");
-const conversationEl = $("conversation");
+const timeline = $("timeline");
+const audit = $("audit");
 const stepCards = {};
 
+function fmt(n) {
+  return Number(n).toLocaleString("zh-CN");
+}
 function time() {
   return new Date().toLocaleTimeString("zh-CN", { hour12: false });
 }
-
 function addEvent(text, cls) {
   const div = document.createElement("div");
   div.className = "line " + (cls || "");
   div.textContent = `[${time()}] ${text}`;
-  eventsEl.appendChild(div);
-  eventsEl.scrollTop = eventsEl.scrollHeight;
+  audit.appendChild(div);
+  audit.parentElement.scrollTop = audit.parentElement.scrollHeight;
+}
+function setVerdict(state, text, desc) {
+  const box = $("verdict");
+  box.className = state;
+  $("verdictState").textContent = text;
+  $("verdictDesc").textContent = desc || "";
 }
 
-function setStatus(state, text) {
-  const dot = $("dot");
-  dot.className = "dot " + state;
-  $("statusText").textContent = text;
-}
-
-function pill(decision) {
-  const map = { PASS: "pass", REJECT: "reject", BLOCKED: "blocked", FAIL: "reject" };
-  return `<span class="pill ${map[decision] || "running"}">${decision || "运行中"}</span>`;
-}
-
-function addUserBubble(question) {
+function node(key, label, status, decision) {
   const div = document.createElement("div");
-  div.className = "bubble user";
-  div.innerHTML = `<div class="who">用户提问</div><div class="body"></div>`;
-  div.querySelector(".body").textContent = question;
-  conversationEl.appendChild(div);
-}
-
-function stepCard(key, label, status, decision) {
-  const div = document.createElement("div");
-  div.className = "bubble";
-  div.innerHTML = `<div class="who">${label}</div><div class="body">${status === "running" ? "处理中…" : "完成"} ${decision ? pill(decision) : ""}</div>`;
-  conversationEl.appendChild(div);
-  conversationEl.scrollTop = conversationEl.scrollHeight;
+  div.className = "node " + status + (decision === "REJECT" ? " reject" : "");
+  const pill = decision ? `<span class="pill ${decision === "PASS" ? "pass" : decision === "REJECT" ? "reject" : decision === "BLOCKED" ? "blocked" : "running"}">${decision}</span>` : `<span class="pill running">RUNNING</span>`;
+  div.innerHTML = `<div class="dot"></div><div><div class="title"></div><div class="sub"></div></div><div>${pill}</div>`;
+  div.querySelector(".title").textContent = label;
+  div.querySelector(".sub").textContent = status === "running" ? "处理中…" : "完成";
+  timeline.appendChild(div);
+  timeline.scrollTop = timeline.scrollHeight;
   return div;
 }
 
-function metric(k, v) {
+function bubble(who, text, user) {
   const div = document.createElement("div");
-  div.className = "metric";
+  div.className = "bubble" + (user ? " user" : "");
+  div.innerHTML = `<div class="who"></div><div class="body"></div>`;
+  div.querySelector(".who").textContent = who;
+  div.querySelector(".body").textContent = text;
+  timeline.appendChild(div);
+  timeline.scrollTop = timeline.scrollHeight;
+  return div;
+}
+
+function kpi(k, v, accent) {
+  const div = document.createElement("div");
+  div.className = "kpi" + (accent ? " accent" : "");
   div.innerHTML = `<div class="k"></div><div class="v"></div>`;
   div.querySelector(".k").textContent = k;
   div.querySelector(".v").textContent = v;
   return div;
 }
 
-function barChart(container, title, rows) {
-  const data = rows.filter((r) => Number.isFinite(r.value) && r.value > 0);
-  if (!data.length) return;
-  const wrap = document.createElement("div");
-  const head = document.createElement("div");
-  head.className = "chart-title";
-  head.textContent = title;
-  wrap.appendChild(head);
-  const max = Math.max(...data.map((r) => r.value));
-  data.forEach((r) => {
-    const row = document.createElement("div");
-    row.className = "bar-row";
-    row.innerHTML = `<span class="bar-label"></span><div class="bar-track"><div class="bar-fill"></div></div><span class="bar-val"></span>`;
-    row.querySelector(".bar-label").textContent = r.label;
-    row.querySelector(".bar-fill").style.width = (r.value / max * 100).toFixed(1) + "%";
-    row.querySelector(".bar-val").textContent = Number(r.value).toLocaleString("zh-CN");
-    wrap.appendChild(row);
+function hBars(rows, color) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  const rowH = 30, padTop = 8, labelW = 150, barX = labelW + 6, barMax = 240;
+  const height = rows.length * rowH + padTop;
+  let s = `<svg viewBox="0 0 460 ${height}" preserveAspectRatio="xMidYMid meet">`;
+  rows.forEach((r, i) => {
+    const y = padTop + i * rowH + 16;
+    const w = Math.max(4, (r.value / max) * barMax);
+    s += `<text x="0" y="${y}" font-size="10">${r.label}</text>`;
+    s += `<rect x="${barX}" y="${y - 7}" width="${w}" height="11" rx="3" fill="${color}" opacity=".9"></rect>`;
+    s += `<text x="${barX + w + 6}" y="${y}" font-size="10" fill="#8fa5c8">${fmt(r.value)}</text>`;
   });
-  container.appendChild(wrap);
+  s += `</svg>`;
+  return s;
+}
+
+function vBars(rows, color) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  const width = 300, height = 130, base = 108, barW = 46;
+  const gap = (width - rows.length * (barW + 28)) / 2 + 14;
+  let s = `<svg viewBox="0 0 ${width} ${height}">`;
+  rows.forEach((r, i) => {
+    const x = gap + i * (barW + 28);
+    const h = Math.max(5, (r.value / max) * (base - 20));
+    s += `<rect x="${x}" y="${base - h}" width="${barW}" height="${h}" rx="4" fill="${color}" opacity=".92"></rect>`;
+    s += `<text x="${x + barW / 2}" y="${base - h - 6}" text-anchor="middle" font-size="10" fill="#dbe6f7">${fmt(r.value)}</text>`;
+    s += `<text x="${x + barW / 2}" y="${base + 14}" text-anchor="middle" font-size="10">${r.label}</text>`;
+  });
+  s += `</svg>`;
+  return s;
+}
+
+function chart(title, svg) {
+  const div = document.createElement("div");
+  div.className = "chart";
+  div.innerHTML = `<div class="ttl"></div>`;
+  div.querySelector(".ttl").textContent = title;
+  div.insertAdjacentHTML("beforeend", svg);
+  return div;
 }
 
 function renderResult(result) {
   const analysis = result.analysis || {};
   const findings = analysis.findings || [];
-  const metricsEl = $("metrics");
-  const qualityEl = $("quality");
-  const evidenceEl = $("evidence");
-  const chartsEl = $("charts");
-  metricsEl.innerHTML = "";
-  qualityEl.innerHTML = "";
-  evidenceEl.innerHTML = "";
-  chartsEl.innerHTML = "";
+  const kpis = $("kpis");
+  const charts = $("charts");
+  const evidence = $("evidence");
+  kpis.innerHTML = "";
+  charts.innerHTML = "";
+  evidence.innerHTML = "";
 
-  const wanted = [
-    ["净销售额", "净销售额"],
-    ["环比增长", "环比增长"],
-    ["毛销售额", "毛销售额"],
-    ["退款额", "退款额"],
-    ["订单量", "订单量"],
-  ];
-  wanted.forEach(([title, label]) => {
+  const wanted = ["净销售额", "环比增长", "订单量", "退款额"];
+  wanted.forEach((title) => {
     const f = findings.find((x) => x.title === title);
     if (f) {
-      const num = (f.description.match(/[-0-9]+(\.[0-9]+)?%?/) || [""])[0];
-      metricsEl.appendChild(metric(label, f.description.replace(/^[^：:]*[：:]\s*/, "")));
+      const val = (f.description.match(/[-0-9]+(\.[0-9]+)?%?/) || [f.description])[0];
+      kpis.appendChild(kpi(title, val, title === "净销售额"));
     }
   });
-
-  findings.filter((f) => f.title.startsWith("数据质量")).forEach((f) => {
-    const div = document.createElement("div");
-    div.className = "quality-item";
-    div.innerHTML = `<b></b><br>`;
-    div.querySelector("b").textContent = f.title;
-    div.appendChild(document.createTextNode(f.description));
-    qualityEl.appendChild(div);
-  });
-
-  (analysis.hash_records || []).forEach((h) => {
-    const div = document.createElement("div");
-    div.className = "evidence-item ok";
-    div.textContent = `${h.file} · SHA-256 ${h.sha256.slice(0, 12)}…`;
-    evidenceEl.appendChild(div);
-  });
-  const recalc = analysis.independent_recalc || {};
-  const div = document.createElement("div");
-  div.className = "evidence-item " + (recalc.matches ? "ok" : "");
-  div.textContent = recalc.matches ? "独立复算：与主计算一致" : "独立复算：存在差异";
-  evidenceEl.appendChild(div);
 
   const rec = analysis.reconciliation || {};
   const m = rec.metrics || {};
   if (m.net_oct != null && m.net_nov != null) {
-    barChart(chartsEl, "月度净销售额对比（元）", [
+    charts.appendChild(chart("月度净销售额对比 · 元", vBars([
       { label: "10月", value: m.net_oct },
       { label: "11月", value: m.net_nov },
-    ]);
-  }
-  const qc = rec.quality_counts || {};
-  const dedup = rec.dedup || {};
-  barChart(chartsEl, "数据质量缺陷分布（条）", [
-    { label: "重复订单", value: dedup.duplicate_order_ids },
-    { label: "缺失支付时间", value: qc.missing_payment_all },
-    { label: "单位混用(fen)", value: qc.fen_items },
-    { label: "缺失商品引用", value: qc.missing_products },
-    { label: "重复商品ID", value: qc.duplicate_products },
-    { label: "一单多退款", value: qc.multi_refund_orders },
-    { label: "孤儿明细", value: qc.orphan_items },
-    { label: "已取消订单", value: qc.cancelled_nov },
-  ]);
-  const cats = analysis.category_breakdown || [];
-  if (cats.length) {
-    barChart(chartsEl, "11月分品类销售（元，Top 8）", cats.slice(0, 8).map((c) => ({ label: c.category, value: c.sales })));
-  }
-  const status = analysis.status_breakdown || [];
-  if (status.length) {
-    barChart(chartsEl, "11月订单状态分布（单）", status.map((s) => ({ label: s.status, value: s.count })));
+    ], "#38bdf8")));
   }
 
+  const qc = rec.quality_counts || {};
+  const dedup = rec.dedup || {};
+  const qRows = [
+    { label: "重复订单", value: dedup.duplicate_order_ids || 0 },
+    { label: "缺失支付时间", value: qc.missing_payment_all || 0 },
+    { label: "单位混用 fen", value: qc.fen_items || 0 },
+    { label: "缺失商品引用", value: qc.missing_products || 0 },
+    { label: "重复商品ID", value: qc.duplicate_products || 0 },
+    { label: "一单多退款", value: qc.multi_refund_orders || 0 },
+    { label: "孤儿明细", value: qc.orphan_items || 0 },
+    { label: "已取消订单", value: qc.cancelled_nov || 0 },
+  ].filter((r) => r.value > 0);
+  if (qRows.length) charts.appendChild(chart("数据质量缺陷分布 · 条", hBars(qRows, "#a78bfa")));
+
+  const cats = (analysis.category_breakdown || []).slice(0, 8);
+  if (cats.length) {
+    charts.appendChild(chart("11月分品类销售 · 元", hBars(
+      cats.map((c) => ({ label: c.category, value: c.sales })), "#22d3ee"
+    )));
+  }
+
+  (analysis.hash_records || []).forEach((h) => {
+    const div = document.createElement("div");
+    div.className = "evline ok";
+    div.textContent = `${h.file} · SHA-256 ${h.sha256.slice(0, 14)}…`;
+    evidence.appendChild(div);
+  });
+  const recalc = analysis.independent_recalc || {};
+  const rdiv = document.createElement("div");
+  rdiv.className = "evline " + (recalc.matches ? "ok" : "err");
+  rdiv.textContent = recalc.matches ? "独立复算：与主计算一致" : "独立复算：存在差异";
+  evidence.appendChild(rdiv);
+
   const review = result.review || {};
-  if (review.decision === "PASS") setStatus("done", "已通过复核");
-  else if (review.decision === "BLOCKED") setStatus("done", "已阻断（证据不足）");
-  else if (review.decision === "REJECT") setStatus("done", "已打回");
-  else setStatus("done", "完成");
+  const d = review.decision;
+  if (d === "PASS") setVerdict("pass", "PASSED", "已通过独立复核，结论可信");
+  else if (d === "REJECT") setVerdict("reject", "REJECTED", "证据不足或计算有误，已打回");
+  else if (d === "BLOCKED") setVerdict("blocked", "BLOCKED", "证据不足，拒绝背书");
+  else setVerdict("done", "DONE", "");
 }
 
 function run() {
-  conversationEl.innerHTML = "";
-  $("metrics").innerHTML = "";
-  $("quality").innerHTML = "";
-  $("evidence").innerHTML = "";
+  timeline.innerHTML = "";
+  $("kpis").innerHTML = "";
   $("charts").innerHTML = "";
-  eventsEl.innerHTML = "";
+  $("evidence").innerHTML = "";
+  audit.innerHTML = "";
   Object.keys(stepCards).forEach((k) => delete stepCards[k]);
 
-  const question = $("question").value.trim();
-  if (!question) { addEvent("请输入问题", "err"); return; }
-  addUserBubble(question);
+  const question = "2026年11月净销售额是多少？环比10月增长多少？哪些数据质量问题会影响这个结论？";
   const caseName = $("case").value;
   if (caseName === "upload" && !uploadedCaseId) {
     addEvent("请先点击“上传CSV”上传数据", "err");
+    setVerdict("running", "WAITING", "需要先上传数据");
     return;
   }
   const naive = $("naive").checked ? 1 : 0;
-  setStatus("running", "运行中");
+  setVerdict("running", "RUNNING", "正在运行分析进程…");
   $("run").disabled = true;
+  bubble("用户提问", question, true);
 
   let url = `/api/stream?question=${encodeURIComponent(question)}&case=${caseName}&naive=${naive}`;
   if (caseName === "upload") url += `&upload_id=${encodeURIComponent(uploadedCaseId)}`;
@@ -381,43 +467,40 @@ function run() {
     const d = JSON.parse(e.data);
     addEvent(d.text, d.tag || "info");
   });
-
   es.addEventListener("step", (e) => {
     const d = JSON.parse(e.data);
     const key = `${d.step}-${d.round ?? 0}`;
-    const labelMap = {
+    const names = {
       planner: "Planner · 确认统计口径",
       analyst: d.round === 1 ? "Analyst · 返工修正" : "Analyst · 数据分析",
       reviewer: d.round === 1 ? "Reviewer · 最终复核" : "Reviewer · 独立复核",
     };
-    const label = d.label || labelMap[d.step] || d.step;
+    const label = d.label || names[d.step] || d.step;
     if (d.status === "running") {
-      stepCards[key] = stepCard(key, label, "running");
+      stepCards[key] = node(key, label, "running");
       addEvent(`${label} → 运行中`, "info");
     } else {
-      const card = stepCards[key];
-      if (card) {
-        card.querySelector(".body").innerHTML = `完成 ${d.decision ? pill(d.decision) : ""}`;
+      const n = stepCards[key];
+      if (n) {
+        n.className = "node done" + (d.decision === "REJECT" ? " reject" : "");
+        n.querySelector(".sub").textContent = "完成";
+        n.querySelector(".pill").outerHTML = d.decision
+          ? `<span class="pill ${d.decision === "PASS" ? "pass" : d.decision === "REJECT" ? "reject" : d.decision === "BLOCKED" ? "blocked" : "running"}">${d.decision}</span>`
+          : `<span class="pill pass">DONE</span>`;
       }
-      addEvent(`${label} → ${d.decision ? d.decision : "完成"}`, d.decision === "REJECT" ? "warn" : "ok");
+      addEvent(`${label} → ${d.decision || "完成"}`, d.decision === "REJECT" ? "warn" : "ok");
     }
   });
-
-  es.addEventListener("result", (e) => {
-    renderResult(JSON.parse(e.data));
-  });
-
+  es.addEventListener("result", (e) => renderResult(JSON.parse(e.data)));
   es.addEventListener("error", (e) => {
     const d = JSON.parse(e.data);
     addEvent("错误：" + d.message, "err");
-    setStatus("error", "出错");
+    setVerdict("reject", "ERROR", d.message);
   });
-
   es.addEventListener("done", () => {
     $("run").disabled = false;
     es.close();
   });
-
   es.onerror = () => {
     addEvent("连接中断或超时", "err");
     $("run").disabled = false;
@@ -444,6 +527,7 @@ $("files").addEventListener("change", async () => {
     uploadedCaseId = data.case_id;
     $("case").value = "upload";
     addEvent(`已上传：${data.files.join("，")}`, "ok");
+    setVerdict("running", "UPLOADED", "数据已就绪，可点击运行");
   } catch (err) {
     addEvent("上传失败：" + err.message, "err");
   }
@@ -456,39 +540,29 @@ let chatHistory = [];
 
 function setMode(mode) {
   if (mode === "chat") {
-    $("right").style.display = "none";
+    $("rightPanel").style.display = "none";
     mainEl.style.gridTemplateColumns = "1fr";
     chatBar.style.display = "flex";
-    conversationEl.innerHTML = "";
-    $("events").innerHTML = "";
-    setStatus("done", "对话模式");
+    timeline.innerHTML = "";
+    audit.innerHTML = "";
+    setVerdict("running", "CHAT", "对话模式");
   } else {
-    $("right").style.display = "";
-    mainEl.style.gridTemplateColumns = "1.15fr .85fr";
+    $("rightPanel").style.display = "";
+    mainEl.style.gridTemplateColumns = "1.08fr .92fr";
     chatBar.style.display = "none";
-    conversationEl.innerHTML = "";
-    setStatus("done", "就绪");
+    timeline.innerHTML = "";
+    setVerdict("done", "READY", "选择案例并运行");
   }
-}
-
-function addAssistantBubble(text) {
-  const div = document.createElement("div");
-  div.className = "bubble";
-  div.innerHTML = `<div class="who">EvidenceFirst 助手</div><div class="body"></div>`;
-  div.querySelector(".body").textContent = text;
-  conversationEl.appendChild(div);
-  conversationEl.scrollTop = conversationEl.scrollHeight;
-  return div;
 }
 
 async function sendChat() {
   const text = chatInput.value.trim();
   if (!text) return;
   chatInput.value = "";
-  addUserBubble(text);
+  bubble("你", text, true);
   chatHistory.push({ role: "user", content: text });
-  const thinking = addAssistantBubble("思考中…");
-  setStatus("running", "对话中");
+  const thinking = bubble("EvidenceFirst", "思考中…");
+  setVerdict("running", "CHAT", "正在回复…");
   try {
     const resp = await fetch("/api/chat", {
       method: "POST",
@@ -499,18 +573,17 @@ async function sendChat() {
     if (!resp.ok) throw new Error(data.error || "请求失败");
     thinking.querySelector(".body").textContent = data.reply;
     chatHistory.push({ role: "assistant", content: data.reply });
-    setStatus("done", "对话模式");
+    setVerdict("done", "CHAT", "对话模式");
   } catch (err) {
     thinking.querySelector(".body").textContent = "出错：" + err.message;
-    setStatus("error", "出错");
+    setVerdict("reject", "ERROR", err.message);
   }
-  conversationEl.scrollTop = conversationEl.scrollHeight;
+  timeline.scrollTop = timeline.scrollHeight;
 }
 
 $("mode").addEventListener("change", (e) => setMode(e.target.value));
 $("send").addEventListener("click", sendChat);
 chatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
-
 $("run").addEventListener("click", run);
 </script>
 </body>
