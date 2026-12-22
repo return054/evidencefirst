@@ -271,7 +271,7 @@ def chat(payload: dict):
 @app.get("/console", response_class=HTMLResponse)
 def console():
     with open(HTML_PATH, "r", encoding="utf-8") as fh:
-        return HTMLResponse(fh.read())
+        return HTMLResponse(fh.read(), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/stream")
