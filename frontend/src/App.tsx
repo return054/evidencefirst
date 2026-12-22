@@ -12,7 +12,35 @@ import Chat from "./pages/Chat";
 
 const { Sider, Content } = Layout;
 
-const PAGES = ["工作台", "分析任务", "通用画像", "智能分析", "数据集管理", "执行追踪", "证据中心", "评测中心", "对话"];
+const MENU: Array<{ type: "group"; label: string; children: Array<{ key: string; label: string }> }> = [
+  { type: "group", label: "总览", children: [{ key: "工作台", label: "工作台" }] },
+  {
+    type: "group",
+    label: "分析",
+    children: [
+      { key: "分析任务", label: "分析任务" },
+      { key: "智能分析", label: "智能分析" },
+      { key: "通用画像", label: "通用画像" },
+    ],
+  },
+  {
+    type: "group",
+    label: "数据与证据",
+    children: [
+      { key: "数据集管理", label: "数据集管理" },
+      { key: "证据中心", label: "证据中心" },
+      { key: "执行追踪", label: "执行追踪" },
+    ],
+  },
+  {
+    type: "group",
+    label: "评测与对话",
+    children: [
+      { key: "评测中心", label: "评测中心" },
+      { key: "对话", label: "对话" },
+    ],
+  },
+];
 
 export default function App() {
   const [page, setPage] = useState("分析任务");
@@ -24,7 +52,7 @@ export default function App() {
           theme="dark"
           mode="inline"
           selectedKeys={[page]}
-          items={PAGES.map((p) => ({ key: p, label: p }))}
+          items={MENU}
           onClick={(e) => setPage(e.key)}
         />
       </Sider>
