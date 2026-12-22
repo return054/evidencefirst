@@ -12,7 +12,14 @@ createRoot(document.getElementById("root")!).render(
     <ConfigProvider
       theme={{
         algorithm: theme.darkAlgorithm,
-        token: { colorPrimary: "#22d3ee", colorBgBase: "#05080f", borderRadius: 8 },
+        token: {
+          colorPrimary: "#4f8cff",
+          colorBgBase: "#0b0f14",
+          colorBgContainer: "#0c1118",
+          colorBorder: "#1f2937",
+          borderRadius: 10,
+          fontFamily: "'Segoe UI', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif",
+        },
       }}
     >
       <QueryClientProvider client={queryClient}>

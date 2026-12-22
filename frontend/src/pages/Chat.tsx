@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Card, Input, Select, Space, Spin, Switch, Tag } from "antd";
+import { Button, Collapse, Input, Select, Space, Spin, Switch, Table, Tag } from "antd";
 import { chat, genericAnalyze, genericFiles, genericSamples, genericUpload } from "../services/api";
 
 const { TextArea } = Input;
@@ -22,6 +22,7 @@ export default function Chat() {
   const [files, setFiles] = useState<string[]>([]);
   const [file, setFile] = useState<string | undefined>();
   const [uploaded, setUploaded] = useState<Array<{ id: string; label: string }>>([]);
+  const [result, setResult] = useState<Record<string, any> | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -60,9 +61,10 @@ export default function Chat() {
     setLoading(true);
     try {
       if (dataMode && file) {
+        setResult(null);
         const r = await genericAnalyze(gid, file, text, context);
-        const report = (r.verdict?.report || r.outcome?.conclusion_draft || "未生成报告").toString();
-        setMessages([...next, { role: "assistant", content: report, decision: r.verdict?.decision }]);
+        setResult(r);
+        setMessages([...next, { role: "assistant", content: "分析已完成，结果见右侧面板。", decision: r.verdict?.decision }]);
       } else {
         const reply = await chat(next, context);
         setMessages([...next, { role: "assistant", content: reply }]);
@@ -74,84 +76,113 @@ export default function Chat() {
     }
   }
 
+  const plan = (result?.plan || {}) as Record<string, any>;
+  const outcome = (result?.outcome || {}) as Record<string, any>;
+  const verdict = (result?.verdict || {}) as Record<string, any>;
+  const results = (outcome.results || []) as Array<Record<string, any>>;
+
   return (
-    <Card
-      size="small"
-      title="对话"
-      style={{ maxWidth: 860, margin: "0 auto", height: "calc(100vh - 48px)", display: "flex", flexDirection: "column" }}
-      styles={{ body: { flex: 1, display: "flex", flexDirection: "column", minHeight: 0 } }}
-    >
-      <Space wrap style={{ marginBottom: 10 }}>
-        <Space size={4}>
-          <span style={{ color: "#8fa5c8", fontSize: 12 }}>带数据分析</span>
-          <Switch size="small" checked={dataMode} onChange={setDataMode} />
-        </Space>
-        {dataMode && (
+    <div className="chat-shell">
+      <section className="chat-main">
+        <div className="chat-toolbar">
+          <Space size={6}>
+            <span className="toolbar-label">数据模式</span>
+            <Switch size="small" checked={dataMode} onChange={setDataMode} />
+          </Space>
+          {dataMode && (
+            <>
+              <Select
+                size="small"
+                style={{ width: 150 }}
+                value={gid}
+                onChange={(v) => { setGid(v); setFile(undefined); }}
+                options={[{ label: "内置样例", value: "samples" }, ...uploaded.map((u) => ({ label: u.label, value: u.id }))]}
+              />
+              <Select
+                size="small"
+                style={{ width: 220 }}
+                placeholder="选择文件"
+                value={file}
+                onChange={setFile}
+                options={files.map((f) => ({ label: f, value: f }))}
+              />
+              <input ref={fileRef} type="file" multiple accept=".csv" style={{ display: "none" }} onChange={(e) => onUpload(e.target.files)} />
+              <Button size="small" onClick={() => fileRef.current?.click()}>上传CSV</Button>
+            </>
+          )}
+        </div>
+
+        <Collapse
+          size="small"
+          ghost
+          items={[{
+            key: "ctx",
+            label: "数据背景与条件（可选）",
+            children: (
+              <TextArea
+                value={context}
+                onChange={(e) => setContext(e.target.value)}
+                placeholder="这些数据是什么、字段含义、数据间关系、业务口径。写一次，后续对话和分析都会带上。"
+                autoSize={{ minRows: 2, maxRows: 5 }}
+              />
+            ),
+          }]}
+        />
+
+        <div className="chat-msgs">
+          {messages.length === 0 && (
+            <div className="chat-empty">
+              告诉我你的问题，或者先填写数据背景
+            </div>
+          )}
+          {messages.map((m, i) => (
+            <div key={i} className={`msg ${m.role}`}>
+              {m.decision && (
+                <div style={{ marginBottom: 6 }}>
+                  <Tag color={m.decision === "PASS" ? "green" : "purple"}>{m.decision}</Tag>
+                </div>
+              )}
+              {m.content}
+            </div>
+          ))}
+          {loading && <Spin style={{ alignSelf: "flex-start" }} />}
+        </div>
+
+        <div className="chat-input">
+          <Space.Compact style={{ width: "100%" }}>
+            <Input value={input} onChange={(e) => setInput(e.target.value)} onPressEnter={send} placeholder="输入问题，回车发送" />
+            <Button type="primary" loading={loading} onClick={send}>发送</Button>
+          </Space.Compact>
+        </div>
+      </section>
+
+      <aside className="chat-side">
+        {!result ? (
+          <div className="chat-empty">分析结果会显示在这里</div>
+        ) : (
           <>
-            <Select
-              size="small"
-              style={{ width: 160 }}
-              value={gid}
-              onChange={(v) => { setGid(v); setFile(undefined); }}
-              options={[{ label: "内置样例", value: "samples" }, ...uploaded.map((u) => ({ label: u.label, value: u.id }))]}
-            />
-            <Select
-              size="small"
-              style={{ width: 220 }}
-              placeholder="选择文件"
-              value={file}
-              onChange={setFile}
-              options={files.map((f) => ({ label: f, value: f }))}
-            />
-            <input ref={fileRef} type="file" multiple accept=".csv" style={{ display: "none" }} onChange={(e) => onUpload(e.target.files)} />
-            <Button size="small" onClick={() => fileRef.current?.click()}>上传CSV</Button>
+            <div className="side-head">
+              <span>分析结果</span>
+              {verdict.decision && <Tag color={verdict.decision === "PASS" ? "green" : "purple"}>{verdict.decision}</Tag>}
+            </div>
+            <div className="side-report">{verdict.report || outcome.conclusion_draft}</div>
+            {results.length > 0 && (
+              <Table
+                size="small"
+                rowKey={(_r, i) => String(i)}
+                dataSource={results}
+                pagination={{ pageSize: 6 }}
+                columns={Object.keys(results[0] || {}).map((k) => ({ title: k, dataIndex: k }))}
+              />
+            )}
+            <div className="side-plan">
+              <div>分析类型：{plan.analysis_type}</div>
+              {plan.group_by && <div>分组列：{plan.group_by}</div>}
+              {plan.metric && <div>指标：{JSON.stringify(plan.metric)}</div>}
+            </div>
           </>
         )}
-      </Space>
-
-      <TextArea
-        value={context}
-        onChange={(e) => setContext(e.target.value)}
-        placeholder="先交代数据背景与条件：这些数据是什么、字段含义、数据间关系、业务口径。写一次，后续都会带上。"
-        autoSize={{ minRows: 2, maxRows: 5 }}
-        style={{ marginBottom: 10 }}
-      />
-
-      <div style={{ flex: 1, overflow: "auto", display: "flex", flexDirection: "column", gap: 10, minHeight: 0 }}>
-        {messages.length === 0 && (
-          <div style={{ color: "#6d7f9f", textAlign: "center", marginTop: 40 }}>
-            在下面输入你的问题，或先填写上方的数据背景
-          </div>
-        )}
-        {messages.map((m, i) => (
-          <div
-            key={i}
-            style={{
-              alignSelf: m.role === "user" ? "flex-end" : "flex-start",
-              maxWidth: "86%",
-              background: m.role === "user" ? "#123c5c" : "#0d1524",
-              border: "1px solid #1b2940",
-              padding: "10px 12px",
-              borderRadius: 8,
-              whiteSpace: "pre-wrap",
-              lineHeight: 1.6,
-            }}
-          >
-            {m.decision && (
-              <div style={{ marginBottom: 6 }}>
-                <Tag color={m.decision === "PASS" ? "green" : "purple"}>{m.decision}</Tag>
-              </div>
-            )}
-            {m.content}
-          </div>
-        ))}
-        {loading && <Spin style={{ alignSelf: "flex-start" }} />}
-      </div>
-
-      <Space.Compact style={{ width: "100%", marginTop: 10 }}>
-        <Input value={input} onChange={(e) => setInput(e.target.value)} onPressEnter={send} placeholder="输入问题，回车发送" />
-        <Button type="primary" onClick={send} loading={loading}>发送</Button>
-      </Space.Compact>
-    </Card>
+      </aside>
+    </div>
   );
 }
