@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Card, Col, Descriptions, Input, Row, Select, Spin, Table, Tag, Typography } from "antd";
-import { genericAnalyze, genericSamples } from "../services/api";
+import { Button, Card, Col, Descriptions, Input, Row, Select, Spin, Table, Tag, Typography, message } from "antd";
+import { genericAnalyze, genericFiles, genericSamples, genericUpload } from "../services/api";
 
 const { TextArea } = Input;
 const { Text } = Typography;
@@ -9,11 +9,23 @@ const { Text } = Typography;
 export default function GenericAnalysis() {
   const samples = useQuery({ queryKey: ["generic-samples"], queryFn: genericSamples });
   const [gid, setGid] = useState("samples");
+  const [files, setFiles] = useState<string[]>([]);
   const [file, setFile] = useState<string | undefined>("environment_monitoring_1000.csv");
+  const [uploaded, setUploaded] = useState<Array<{ id: string; label: string }>>([]);
   const [question, setQuestion] = useState("哪个站点噪声最高？");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<Record<string, any> | null>(null);
   const [error, setError] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [messageApi, contextHolder] = message.useMessage();
+
+  useEffect(() => {
+    if (gid === "samples") {
+      setFiles(samples.data?.samples || []);
+    } else {
+      genericFiles(gid).then((d) => setFiles(d.files));
+    }
+  }, [gid, samples.data]);
 
   async function run() {
     if (!file) {
@@ -32,6 +44,22 @@ export default function GenericAnalysis() {
     }
   }
 
+  async function onUpload(list: FileList | null) {
+    if (!list || !list.length) return;
+    const payload: Record<string, string> = {};
+    for (const f of Array.from(list)) payload[f.name] = await f.text();
+    try {
+      const data = await genericUpload(payload);
+      setUploaded((prev) => [...prev.filter((u) => u.id !== data.id), { id: data.id, label: `上传数据 ${data.id.slice(0, 6)}` }]);
+      setGid(data.id);
+      setFiles(data.files);
+      setFile(data.files[0]);
+      messageApi.success(`已上传 ${data.files.length} 个文件`);
+    } catch (err) {
+      messageApi.error(`上传失败：${String(err)}`);
+    }
+  }
+
   const plan = (result?.plan || {}) as Record<string, any>;
   const outcome = (result?.outcome || {}) as Record<string, any>;
   const verdict = (result?.verdict || {}) as Record<string, any>;
@@ -39,24 +67,29 @@ export default function GenericAnalysis() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {contextHolder}
       <Card size="small" title="通用数据分析 · 提问出结论">
         <Row gutter={12} align="middle">
-          <Col span={5}>
+          <Col span={4}>
             <Select
               style={{ width: "100%" }}
               value={gid}
               onChange={(v) => { setGid(v); setFile(undefined); }}
-              options={[{ label: "内置样例", value: "samples" }]}
+              options={[{ label: "内置样例", value: "samples" }, ...uploaded.map((u) => ({ label: u.label, value: u.id }))]}
             />
           </Col>
-          <Col span={7}>
+          <Col span={6}>
             <Select
               style={{ width: "100%" }}
               placeholder="选择文件"
               value={file}
               onChange={setFile}
-              options={(samples.data?.samples || []).map((f) => ({ label: f, value: f }))}
+              options={files.map((f) => ({ label: f, value: f }))}
             />
+          </Col>
+          <Col span={2}>
+            <input ref={fileRef} type="file" multiple accept=".csv" style={{ display: "none" }} onChange={(e) => onUpload(e.target.files)} />
+            <Button onClick={() => fileRef.current?.click()}>上传</Button>
           </Col>
           <Col span={9}>
             <TextArea value={question} onChange={(e) => setQuestion(e.target.value)} autoSize={{ minRows: 1, maxRows: 3 }} />

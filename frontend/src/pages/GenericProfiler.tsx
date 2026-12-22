@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Card, Col, Descriptions, Empty, Row, Select, Statistic, Table, Tag } from "antd";
+import { Button, Card, Col, Descriptions, Empty, Row, Select, Statistic, Table, Tag, message } from "antd";
 import * as echarts from "echarts";
 import { genericFiles, genericProfile, genericSamples, genericUpload } from "../services/api";
 
@@ -18,6 +18,7 @@ export default function GenericProfiler() {
   const [sourceId, setSourceId] = useState<string>("samples");
   const [files, setFiles] = useState<string[]>([]);
   const [file, setFile] = useState<string | undefined>();
+  const [uploaded, setUploaded] = useState<Array<{ id: string; label: string }>>([]);
   const profile = useQuery({
     queryKey: ["generic-profile", sourceId, file],
     queryFn: () => genericProfile(sourceId, file!),
@@ -25,6 +26,7 @@ export default function GenericProfiler() {
   });
   const fileRef = useRef<HTMLInputElement>(null);
   const typeChartRef = useRef<HTMLDivElement>(null);
+  const [messageApi, contextHolder] = message.useMessage();
 
   useEffect(() => {
     if (sourceId === "samples") {
@@ -64,11 +66,13 @@ export default function GenericProfiler() {
     for (const f of Array.from(list)) payload[f.name] = await f.text();
     try {
       const data = await genericUpload(payload);
+      setUploaded((prev) => [...prev.filter((u) => u.id !== data.id), { id: data.id, label: `上传数据 ${data.id.slice(0, 6)}` }]);
       setSourceId(data.id);
       setFiles(data.files);
       setFile(data.files[0]);
+      messageApi.success(`已上传 ${data.files.length} 个文件`);
     } catch (err) {
-      setFiles([]);
+      messageApi.error(`上传失败：${String(err)}`);
     }
   }
 
@@ -77,24 +81,23 @@ export default function GenericProfiler() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {contextHolder}
       <Card size="small">
         <Row gutter={12} align="middle">
           <Col>
             <Select
-              style={{ width: 260 }}
+              style={{ width: 240 }}
               value={sourceId}
               onChange={(v) => {
                 setSourceId(v);
                 setFile(undefined);
               }}
-              options={[
-                { label: "内置样例", value: "samples" },
-              ]}
+              options={[{ label: "内置样例", value: "samples" }, ...uploaded.map((u) => ({ label: u.label, value: u.id }))]}
             />
           </Col>
           <Col>
             <Select
-              style={{ width: 260 }}
+              style={{ width: 280 }}
               placeholder="选择文件"
               value={file}
               onChange={setFile}
