@@ -18,7 +18,7 @@ import uuid
 from datetime import datetime
 
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 import business_analyst
 import generic_agent
@@ -28,7 +28,6 @@ from agents.planner import planner
 from agents.reviewer import reviewer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-HTML_PATH = os.path.join(ROOT, "console", "index.html")
 CASE_DIRS = {
     "small": os.path.join(ROOT, "samples", "business_case"),
     "large": os.path.join(ROOT, "samples", "large_case"),
@@ -500,11 +499,11 @@ def generic_analyze(payload: dict):
     return JSONResponse({"file": file, "question": question, **result})
 
 
-@app.get("/", response_class=HTMLResponse)
-@app.get("/console", response_class=HTMLResponse)
-def console():
-    with open(HTML_PATH, "r", encoding="utf-8") as fh:
-        return HTMLResponse(fh.read(), headers={"Cache-Control": "no-store"})
+@app.get("/")
+def index():
+    return JSONResponse({
+        "message": "EvidenceFirst API 已就绪。前端请在 http://localhost:5173 访问。",
+    })
 
 
 @app.get("/api/stream")

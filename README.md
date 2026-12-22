@@ -108,24 +108,22 @@ uvicorn app:app --host 0.0.0.0 --port 8000
 
 Messages that look like the business-case question run the business-case path; other messages run the generic three-agent orchestration. See `docs/FUTURE_AGI_INTEGRATION.md`.
 
-## Live analytics console
+## Web console (React)
 
-A split-screen web console makes the decision process visible in real time: business-analysis
-conversation on the left, data-quality and evidence checks on the right, execution events at the bottom.
+The conversation-first web console lives in `frontend/` (React + TypeScript + Vite + Ant Design + ECharts).
+Start the API and the frontend together:
 
 ```powershell
-uvicorn console:app --host 0.0.0.0 --port 8001
+$env:DEEPSEEK_API_KEY = "sk-..."
+python -m uvicorn console:app --host 0.0.0.0 --port 8001
+cd frontend
+npm install
+npm run dev
 ```
 
-Then open `http://127.0.0.1:8001`. Tick "故障注入演示" to show the controlled dedup mistake being
-rejected by the rule check and fixed on rework. Use the case dropdown to switch between the small
-passing demo and the large blocked case.
-
-To analyze your own data, click **上传CSV** and pick `orders.csv`, `order_items.csv`, `refunds.csv`
-and `products.csv` (the same column layout as `samples/business_case/`). The files are stored as a
-one-off case under `workspace/uploads/` and run through the same pipeline. Missing tables fall back
-to empty templates; `orders.csv` needs `order_id, order_date, gross_amount`, refunds need
-`refund_date, refund_amount`, and items need `order_id, unit_amount, unit`.
+Then open `http://localhost:5173`. The default page is a chat where you can describe the data, ask
+questions, and run the Planner → Analyst → Reviewer pipeline with the conclusion report rendered in a
+side panel. Other pages cover profiling, datasets, traces, evidence, and evaluation.
 
 ## Tests
 
@@ -155,8 +153,10 @@ orchestrator.py         # three-agent orchestration + rework
 business_analyst.py     # business-case analysis engine
 run_business_case.py    # live demo entry
 app.py                  # OpenAI-compatible HTTP entrypoint for Future AGI
-console.py              # live analytics console (web UI + SSE)
-console/index.html      # console frontend
+console.py              # FastAPI backend for the web console
+generic_analyst.py      # generic CSV schema inference + profiling
+generic_agent.py        # generic question-driven analysis pipeline
+frontend/               # React web console
 requirements.txt        # HTTP service dependencies
 Dockerfile              # container definition for Future AGI Code connect
 tests/                  # offline self-tests
