@@ -499,13 +499,13 @@ def generic_analyze(payload: dict):
     return JSONResponse({"file": file, "question": question, **result})
 
 
-@app.get("/")
-def index():
-    return JSONResponse({
-        "message": "EvidenceFirst API 已就绪。前端请在 http://localhost:5173 访问。",
-    })
-
-
 @app.get("/api/stream")
 def stream(question: str, case: str = "small", naive: int = 0, upload_id: str = ""):
     return _event_source(question, case, bool(naive), upload_id)
+
+
+DIST = os.path.join(ROOT, "frontend", "dist")
+if os.path.isdir(DIST):
+    from fastapi.staticfiles import StaticFiles
+
+    app.mount("/", StaticFiles(directory=DIST, html=True), name="spa")
