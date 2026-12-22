@@ -5,6 +5,9 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
+    headers: {
+      "Cache-Control": "no-store",
+    },
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:8001',
