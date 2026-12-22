@@ -46,6 +46,13 @@ REQUIRED_COLUMNS = {
 
 app = FastAPI(title="EvidenceFirst Console", version="1.0.0")
 
+CHAT_SYSTEM_PROMPT = (
+    "你是 EvidenceFirst 的对话助手。EvidenceFirst 是一个证据优先的业务数据分析与独立质量审查系统，"
+    "由 Planner（口径规划）、Analyst（数据分析取证）、Reviewer（独立复核）三个 Agent 协作。"
+    "你可以解释项目、回答数据分析口径与数据质量问题，并在用户提出净销售额、环比、数据质量等分析需求时，"
+    "引导其使用控制台的分析功能。请用中文简洁回答。"
+)
+
 
 def _read_rules(case_dir):
     path = os.path.join(case_dir, "business_rules.md")
@@ -242,6 +249,22 @@ def upload(payload: dict):
         fh.write(rules)
 
     return JSONResponse({"case_id": case_id, "files": written})
+
+
+@app.post("/api/chat")
+def chat(payload: dict):
+    messages = payload.get("messages") or []
+    if not isinstance(messages, list) or not messages:
+        return JSONResponse(status_code=400, content={"error": "messages 不能为空"})
+
+    import llm
+
+    try:
+        data = llm.chat([{"role": "system", "content": CHAT_SYSTEM_PROMPT}] + messages)
+        reply = llm.message_content(data).strip()
+        return JSONResponse({"reply": reply})
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse(status_code=500, content={"error": str(exc)})
 
 
 @app.get("/", response_class=HTMLResponse)

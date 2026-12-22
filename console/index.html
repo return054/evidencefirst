@@ -121,6 +121,8 @@
   .bar-track { background: var(--panel2); border-radius: 4px; height: 10px; overflow: hidden; }
   .bar-fill { background: linear-gradient(90deg, var(--accent), var(--purple)); height: 100%; border-radius: 4px; }
   .bar-val { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .chatbar { display: none; gap: 8px; padding: 10px 18px; align-items: center; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .chatbar input { flex: 1; }
   .events {
     border-top: 1px solid var(--line);
     background: var(--panel);
@@ -143,6 +145,10 @@
   <div class="logo">EvidenceFirst <span>· Analytics Console</span></div>
   <div class="status"><div class="dot" id="dot"></div><span id="statusText">就绪</span></div>
   <div class="controls">
+    <select id="mode">
+      <option value="analyze">分析</option>
+      <option value="chat">对话</option>
+    </select>
     <select id="case">
       <option value="small">小案例（演示 PASS）</option>
       <option value="large">大案例（规模 / BLOCKED）</option>
@@ -155,6 +161,11 @@
     <button id="run">运行</button>
   </div>
 </header>
+
+<div class="chatbar" id="chatBar">
+  <input type="text" id="chatInput" placeholder="和 EvidenceFirst 对话，回车发送">
+  <button id="send">发送</button>
+</div>
 
 <main>
   <section class="panel" id="conversation">
@@ -437,6 +448,68 @@ $("files").addEventListener("change", async () => {
     addEvent("上传失败：" + err.message, "err");
   }
 });
+
+const mainEl = document.querySelector("main");
+const chatBar = $("chatBar");
+const chatInput = $("chatInput");
+let chatHistory = [];
+
+function setMode(mode) {
+  if (mode === "chat") {
+    $("right").style.display = "none";
+    mainEl.style.gridTemplateColumns = "1fr";
+    chatBar.style.display = "flex";
+    conversationEl.innerHTML = "";
+    $("events").innerHTML = "";
+    setStatus("done", "对话模式");
+  } else {
+    $("right").style.display = "";
+    mainEl.style.gridTemplateColumns = "1.15fr .85fr";
+    chatBar.style.display = "none";
+    conversationEl.innerHTML = "";
+    setStatus("done", "就绪");
+  }
+}
+
+function addAssistantBubble(text) {
+  const div = document.createElement("div");
+  div.className = "bubble";
+  div.innerHTML = `<div class="who">EvidenceFirst 助手</div><div class="body"></div>`;
+  div.querySelector(".body").textContent = text;
+  conversationEl.appendChild(div);
+  conversationEl.scrollTop = conversationEl.scrollHeight;
+  return div;
+}
+
+async function sendChat() {
+  const text = chatInput.value.trim();
+  if (!text) return;
+  chatInput.value = "";
+  addUserBubble(text);
+  chatHistory.push({ role: "user", content: text });
+  const thinking = addAssistantBubble("思考中…");
+  setStatus("running", "对话中");
+  try {
+    const resp = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: chatHistory }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "请求失败");
+    thinking.querySelector(".body").textContent = data.reply;
+    chatHistory.push({ role: "assistant", content: data.reply });
+    setStatus("done", "对话模式");
+  } catch (err) {
+    thinking.querySelector(".body").textContent = "出错：" + err.message;
+    setStatus("error", "出错");
+  }
+  conversationEl.scrollTop = conversationEl.scrollHeight;
+}
+
+$("mode").addEventListener("change", (e) => setMode(e.target.value));
+$("send").addEventListener("click", sendChat);
+chatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
 
 $("run").addEventListener("click", run);
 </script>
