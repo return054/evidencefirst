@@ -1,0 +1,70 @@
+import type { ResultEvent, StreamHandlers } from "../types";
+
+export interface RunParams {
+  question: string;
+  caseName: string;
+  naive: boolean;
+  uploadId?: string;
+}
+
+export async function streamRun(params: RunParams, handlers: StreamHandlers): Promise<void> {
+  const q = new URLSearchParams({
+    question: params.question,
+    case: params.caseName,
+    naive: params.naive ? "1" : "0",
+  });
+  if (params.uploadId) q.set("upload_id", params.uploadId);
+
+  const resp = await fetch(`/api/stream?${q.toString()}`);
+  if (!resp.ok || !resp.body) throw new Error(`请求失败：${resp.status}`);
+
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let idx: number;
+    while ((idx = buffer.indexOf("\n\n")) >= 0) {
+      const block = buffer.slice(0, idx);
+      buffer = buffer.slice(idx + 2);
+      let event = "message";
+      let data = "";
+      for (const line of block.split("\n")) {
+        if (line.startsWith("event:")) event = line.slice(6).trim();
+        else if (line.startsWith("data:")) data += line.slice(5).trim();
+      }
+      if (!data || data === "{}") continue;
+      const payload = JSON.parse(data);
+      if (event === "step") handlers.step?.(payload);
+      else if (event === "log") handlers.log?.(payload);
+      else if (event === "result") handlers.result?.(payload as ResultEvent);
+      else if (event === "error") handlers.error?.(payload);
+      else if (event === "done") handlers.done?.();
+    }
+  }
+}
+
+export async function uploadCsv(files: Record<string, string>): Promise<{ case_id: string; files: string[] }> {
+  const resp = await fetch("/api/upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ files }),
+  });
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data.error || "上传失败");
+  return data;
+}
+
+export async function chat(messages: Array<{ role: string; content: string }>): Promise<string> {
+  const resp = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages }),
+  });
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data.error || "请求失败");
+  return data.reply;
+}
