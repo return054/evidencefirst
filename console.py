@@ -21,6 +21,7 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 
 import business_analyst
+import generic_agent
 import generic_analyst
 import orchestrator
 from agents.planner import planner
@@ -460,6 +461,38 @@ def generic_profile(gid: str, file: str):
     if not os.path.isfile(path):
         return JSONResponse(status_code=404, content={"error": "文件不存在"})
     return JSONResponse(generic_analyst.profile_csv(path))
+
+
+def _generic_path(gid, file):
+    if gid != "samples" and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", gid):
+        raise ValueError("非法 ID")
+    if not re.fullmatch(r"[A-Za-z0-9._-]+\.csv", file):
+        raise ValueError("非法文件名")
+    base = SAMPLES_GENERIC if gid == "samples" else os.path.join(GENERIC_ROOT, gid)
+    path = os.path.join(base, file)
+    if not os.path.isfile(path):
+        raise FileNotFoundError("文件不存在")
+    return path
+
+
+@app.post("/api/generic/analyze")
+def generic_analyze(payload: dict):
+    gid = payload.get("gid") or "samples"
+    file = payload.get("file") or ""
+    question = (payload.get("question") or "").strip()
+    if not question:
+        return JSONResponse(status_code=400, content={"error": "问题不能为空"})
+    try:
+        path = _generic_path(gid, file)
+        result = generic_agent.analyze(path, question)
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse(status_code=500, content={"error": str(exc)})
+
+    os.makedirs(RUNS_DIR, exist_ok=True)
+    stamp = datetime.now().astimezone().strftime("%Y%m%d-%H%M%S")
+    with open(os.path.join(RUNS_DIR, f"generic_{stamp}.json"), "w", encoding="utf-8") as fh:
+        json.dump({"file": file, "question": question, **result}, fh, ensure_ascii=False, indent=2)
+    return JSONResponse({"file": file, "question": question, **result})
 
 
 @app.get("/", response_class=HTMLResponse)

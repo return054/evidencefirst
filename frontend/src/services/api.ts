@@ -136,3 +136,14 @@ export async function genericUpload(files: Record<string, string>): Promise<{ id
   if (!resp.ok) throw new Error(data.error || "上传失败");
   return data;
 }
+
+export async function genericAnalyze(gid: string, file: string, question: string): Promise<Record<string, any>> {
+  const resp = await fetch("/api/generic/analyze", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ gid, file, question }),
+  });
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data.error || "分析失败");
+  return data;
+}
