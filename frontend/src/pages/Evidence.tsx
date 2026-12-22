@@ -1,0 +1,61 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Card, Descriptions, Empty, List, Select, Tag } from "antd";
+import { listRuns, runDetail } from "../services/api";
+
+export default function Evidence() {
+  const runs = useQuery({ queryKey: ["runs"], queryFn: listRuns });
+  const [file, setFile] = useState<string | undefined>();
+  const detail = useQuery({
+    queryKey: ["run", file],
+    queryFn: () => runDetail(file!),
+    enabled: !!file,
+  });
+
+  const data = (detail.data || {}) as Record<string, any>;
+  const evidence = (data.evidence || []) as Array<Record<string, any>>;
+  const hashes = (data.analysis?.hash_records || []) as Array<{ file: string; sha256: string }>;
+
+  return (
+    <Card
+      size="small"
+      title="证据中心"
+      extra={
+        <Select
+          style={{ width: 320 }}
+          placeholder="选择运行记录"
+          value={file}
+          onChange={setFile}
+          options={(runs.data?.runs || []).map((r) => ({ label: r.file, value: r.file }))}
+        />
+      }
+    >
+      {!file ? (
+        <Empty description="选择一次运行记录查看证据" />
+      ) : (
+        <>
+          <List
+            size="small"
+            dataSource={evidence}
+            renderItem={(e) => (
+              <List.Item>
+                <List.Item.Meta
+                  title={<span><Tag color="cyan">{e.evidence_id}</Tag>{e.source}</span>}
+                  description={e.description}
+                />
+                <Tag color="green">{e.verification_status}</Tag>
+              </List.Item>
+            )}
+          />
+          <Descriptions size="small" column={1} style={{ marginTop: 12 }}>
+            {hashes.map((h) => (
+              <Descriptions.Item key={h.file} label={h.file}>
+                {h.sha256}
+              </Descriptions.Item>
+            ))}
+          </Descriptions>
+        </>
+      )}
+    </Card>
+  );
+}

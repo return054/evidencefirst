@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { Layout, Menu } from "antd";
 import AnalysisConsole from "./pages/AnalysisConsole";
+import Dashboard from "./pages/Dashboard";
+import Datasets from "./pages/Datasets";
+import Trace from "./pages/Trace";
+import Evidence from "./pages/Evidence";
+import Evaluation from "./pages/Evaluation";
 
 const { Sider, Content } = Layout;
 
@@ -22,7 +27,12 @@ export default function App() {
       </Sider>
       <Layout>
         <Content style={{ padding: 16 }}>
-          {page === "分析任务" ? <AnalysisConsole /> : <div className="placeholder">{page} · 开发中</div>}
+          {page === "分析任务" && <AnalysisConsole />}
+          {page === "工作台" && <Dashboard />}
+          {page === "数据集管理" && <Datasets />}
+          {page === "执行追踪" && <Trace />}
+          {page === "证据中心" && <Evidence />}
+          {page === "评测中心" && <Evaluation />}
         </Content>
       </Layout>
     </Layout>

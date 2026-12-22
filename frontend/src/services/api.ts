@@ -68,3 +68,48 @@ export async function chat(messages: Array<{ role: string; content: string }>): 
   if (!resp.ok) throw new Error(data.error || "请求失败");
   return data.reply;
 }
+
+export interface Dataset {
+  key: string;
+  name: string;
+  files: Record<string, number>;
+  total_rows: number;
+}
+
+export interface RunMeta {
+  file: string;
+  decision?: string;
+  label: string;
+  ts: string;
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  const resp = await fetch(url);
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data.error || "请求失败");
+  return data;
+}
+
+export function listDatasets(): Promise<{ datasets: Dataset[] }> {
+  return getJson("/api/datasets");
+}
+
+export function datasetProfile(key: string): Promise<Record<string, unknown>> {
+  return getJson(`/api/datasets/${encodeURIComponent(key)}/profile`);
+}
+
+export function listRuns(): Promise<{ runs: RunMeta[] }> {
+  return getJson("/api/runs");
+}
+
+export function runDetail(file: string): Promise<Record<string, unknown>> {
+  return getJson(`/api/runs/${encodeURIComponent(file)}`);
+}
+
+export function runTrace(file: string): Promise<{ lines: string[] }> {
+  return getJson(`/api/runs/${encodeURIComponent(file)}/trace`);
+}
+
+export function evalsSummary(): Promise<Record<string, unknown>> {
+  return getJson("/api/evals/summary");
+}

@@ -15,6 +15,7 @@ import queue
 import re
 import threading
 import uuid
+from datetime import datetime
 
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
@@ -31,6 +32,7 @@ CASE_DIRS = {
     "large": os.path.join(ROOT, "samples", "large_case"),
 }
 UPLOAD_ROOT = os.path.join(ROOT, "workspace", "uploads")
+RUNS_DIR = os.path.join(ROOT, "workspace", "runs")
 EMPTY_HEADERS = {
     "orders.csv": "order_id,order_date,gross_amount,status,payment_time\n",
     "order_items.csv": "item_id,order_id,product_id,quantity,unit_amount,unit\n",
@@ -265,6 +267,136 @@ def chat(payload: dict):
         return JSONResponse({"reply": reply})
     except Exception as exc:  # noqa: BLE001
         return JSONResponse(status_code=500, content={"error": str(exc)})
+
+
+@app.get("/api/datasets")
+def datasets():
+    items = []
+    for key in ("small", "large"):
+        base = CASE_DIRS[key]
+        files = {}
+        for name in ("orders.csv", "order_items.csv", "refunds.csv", "products.csv"):
+            path = os.path.join(base, name)
+            try:
+                with open(path, "r", encoding="utf-8-sig") as fh:
+                    files[name] = sum(1 for _ in fh) - 1
+            except OSError:
+                files[name] = 0
+        items.append({
+            "key": key,
+            "name": "小案例" if key == "small" else "大案例",
+            "files": files,
+            "total_rows": sum(files.values()),
+        })
+    if os.path.isdir(UPLOAD_ROOT):
+        for d in sorted(os.listdir(UPLOAD_ROOT)):
+            base = os.path.join(UPLOAD_ROOT, d)
+            if not os.path.isdir(base):
+                continue
+            files = {}
+            for name in ("orders.csv", "order_items.csv", "refunds.csv", "products.csv"):
+                path = os.path.join(base, name)
+                try:
+                    with open(path, "r", encoding="utf-8-sig") as fh:
+                        files[name] = sum(1 for _ in fh) - 1
+                except OSError:
+                    files[name] = 0
+            items.append({"key": d, "name": f"上传数据 {d[:6]}", "files": files, "total_rows": sum(files.values())})
+    return JSONResponse({"datasets": items})
+
+
+@app.get("/api/datasets/{key}/profile")
+def dataset_profile(key: str):
+    try:
+        case_dir = CASE_DIRS[key] if key in CASE_DIRS else _resolve_case_dir("upload", key)
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse(status_code=404, content={"error": str(exc)})
+    analysis, _ = business_analyst.analyze(naive=False, case_dir=case_dir)
+    reconciliation = analysis.get("reconciliation") or {}
+    return JSONResponse({
+        "metrics": reconciliation.get("metrics"),
+        "quality_counts": reconciliation.get("quality_counts"),
+        "dedup": reconciliation.get("dedup"),
+        "findings": analysis.get("findings"),
+        "category_breakdown": analysis.get("category_breakdown"),
+    })
+
+
+@app.get("/api/runs")
+def runs():
+    items = []
+    if os.path.isdir(RUNS_DIR):
+        for name in sorted(os.listdir(RUNS_DIR), reverse=True):
+            if not name.endswith(".json") or "trace" in name:
+                continue
+            path = os.path.join(RUNS_DIR, name)
+            decision = None
+            label = ""
+            try:
+                with open(path, "r", encoding="utf-8") as fh:
+                    data = json.load(fh)
+                decision = (data.get("review") or {}).get("decision")
+                label = data.get("label", "")
+            except (OSError, json.JSONDecodeError):
+                pass
+            items.append({"file": name, "decision": decision, "label": label, "ts": name.split("_")[-1].replace(".json", "")})
+    return JSONResponse({"runs": items[:30]})
+
+
+def _run_file(file):
+    if not re.fullmatch(r"[A-Za-z0-9_.\-]+", file):
+        raise ValueError("非法文件名")
+    path = os.path.join(RUNS_DIR, file)
+    if not os.path.isfile(path):
+        raise FileNotFoundError("运行记录不存在")
+    return path
+
+
+@app.get("/api/runs/{file}")
+def run_detail(file: str):
+    try:
+        path = _run_file(file)
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse(status_code=404, content={"error": str(exc)})
+    with open(path, "r", encoding="utf-8") as fh:
+        return JSONResponse(json.load(fh))
+
+
+@app.get("/api/runs/{file}/trace")
+def run_trace(file: str):
+    try:
+        path = _run_file(file)
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse(status_code=404, content={"error": str(exc)})
+    trace_path = path.rsplit(".json", 1)[0] + ".trace.jsonl"
+    if not os.path.isfile(trace_path):
+        return JSONResponse(status_code=404, content={"error": "该运行没有 trace 文件"})
+    with open(trace_path, "r", encoding="utf-8") as fh:
+        lines = [line for line in fh]
+    return JSONResponse({"lines": lines})
+
+
+@app.get("/api/evals/summary")
+def evals_summary():
+    manifest_path = os.path.join(ROOT, "tests", "reviewer_case_manifest.json")
+    cases = []
+    try:
+        with open(manifest_path, "r", encoding="utf-8") as fh:
+            manifest = json.load(fh)
+        cases = manifest if isinstance(manifest, list) else manifest.get("cases", [])
+    except (OSError, json.JSONDecodeError):
+        pass
+    results = []
+    case_results = os.path.join(ROOT, "workspace", "case_results")
+    if os.path.isdir(case_results):
+        for name in sorted(os.listdir(case_results)):
+            if name.endswith(".json"):
+                try:
+                    with open(os.path.join(case_results, name), "r", encoding="utf-8") as fh:
+                        results.append(json.load(fh))
+                except (OSError, json.JSONDecodeError):
+                    pass
+    return JSONResponse({"case_count": len(cases), "result_files": results})
 
 
 @app.get("/", response_class=HTMLResponse)
