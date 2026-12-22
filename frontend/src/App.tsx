@@ -13,7 +13,14 @@ import Chat from "./pages/Chat";
 const { Sider, Content } = Layout;
 
 const MENU: Array<{ type: "group"; label: string; children: Array<{ key: string; label: string }> }> = [
-  { type: "group", label: "总览", children: [{ key: "工作台", label: "工作台" }] },
+  {
+    type: "group",
+    label: "对话",
+    children: [
+      { key: "对话", label: "对话" },
+      { key: "工作台", label: "工作台" },
+    ],
+  },
   {
     type: "group",
     label: "分析",
@@ -34,16 +41,13 @@ const MENU: Array<{ type: "group"; label: string; children: Array<{ key: string;
   },
   {
     type: "group",
-    label: "评测与对话",
-    children: [
-      { key: "评测中心", label: "评测中心" },
-      { key: "对话", label: "对话" },
-    ],
+    label: "评测",
+    children: [{ key: "评测中心", label: "评测中心" }],
   },
 ];
 
 export default function App() {
-  const [page, setPage] = useState("分析任务");
+  const [page, setPage] = useState("对话");
   return (
     <Layout style={{ minHeight: "100vh" }}>
       <Sider theme="dark" width={176}>
