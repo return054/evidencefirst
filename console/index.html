@@ -146,8 +146,11 @@
     <select id="case">
       <option value="small">小案例（演示 PASS）</option>
       <option value="large">大案例（规模 / BLOCKED）</option>
+      <option value="upload">上传的数据</option>
     </select>
     <label class="toggle"><input type="checkbox" id="naive">故障注入演示</label>
+    <input type="file" id="files" multiple accept=".csv" style="display:none">
+    <button id="uploadBtn" title="上传 orders.csv / order_items.csv / refunds.csv / products.csv">上传CSV</button>
     <input type="text" id="question" value="2026年11月净销售额是多少？环比10月增长多少？哪些数据质量问题会影响这个结论？">
     <button id="run">运行</button>
   </div>
@@ -351,11 +354,16 @@ function run() {
   if (!question) { addEvent("请输入问题", "err"); return; }
   addUserBubble(question);
   const caseName = $("case").value;
+  if (caseName === "upload" && !uploadedCaseId) {
+    addEvent("请先点击“上传CSV”上传数据", "err");
+    return;
+  }
   const naive = $("naive").checked ? 1 : 0;
   setStatus("running", "运行中");
   $("run").disabled = true;
 
-  const url = `/api/stream?question=${encodeURIComponent(question)}&case=${caseName}&naive=${naive}`;
+  let url = `/api/stream?question=${encodeURIComponent(question)}&case=${caseName}&naive=${naive}`;
+  if (caseName === "upload") url += `&upload_id=${encodeURIComponent(uploadedCaseId)}`;
   const es = new EventSource(url);
 
   es.addEventListener("log", (e) => {
@@ -405,6 +413,30 @@ function run() {
     es.close();
   };
 }
+
+let uploadedCaseId = null;
+$("uploadBtn").addEventListener("click", () => $("files").click());
+$("files").addEventListener("change", async () => {
+  const list = Array.from($("files").files || []);
+  if (!list.length) return;
+  const payload = {};
+  for (const f of list) payload[f.name] = await f.text();
+  addEvent(`正在上传 ${list.length} 个文件…`, "info");
+  try {
+    const resp = await fetch("/api/upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ files: payload }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "上传失败");
+    uploadedCaseId = data.case_id;
+    $("case").value = "upload";
+    addEvent(`已上传：${data.files.join("，")}`, "ok");
+  } catch (err) {
+    addEvent("上传失败：" + err.message, "err");
+  }
+});
 
 $("run").addEventListener("click", run);
 </script>

@@ -12,10 +12,12 @@
 import json
 import os
 import queue
+import re
 import threading
+import uuid
 
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 
 import business_analyst
 import orchestrator
@@ -27,6 +29,19 @@ HTML_PATH = os.path.join(ROOT, "console", "index.html")
 CASE_DIRS = {
     "small": os.path.join(ROOT, "samples", "business_case"),
     "large": os.path.join(ROOT, "samples", "large_case"),
+}
+UPLOAD_ROOT = os.path.join(ROOT, "workspace", "uploads")
+EMPTY_HEADERS = {
+    "orders.csv": "order_id,order_date,gross_amount,status,payment_time\n",
+    "order_items.csv": "item_id,order_id,product_id,quantity,unit_amount,unit\n",
+    "refunds.csv": "refund_id,order_id,refund_date,refund_amount\n",
+    "products.csv": "product_id,product_name,category\n",
+}
+REQUIRED_COLUMNS = {
+    "orders.csv": {"order_id", "order_date", "gross_amount"},
+    "order_items.csv": {"order_id", "unit_amount", "unit"},
+    "refunds.csv": {"refund_date", "refund_amount"},
+    "products.csv": {"product_id"},
 }
 
 app = FastAPI(title="EvidenceFirst Console", version="1.0.0")
@@ -41,6 +56,17 @@ def _read_rules(case_dir):
 def _looks_like_business_case(question):
     low = question.lower()
     return "净销售额" in question or "net sales" in low or "net_sales" in low
+
+
+def _resolve_case_dir(case, upload_id):
+    if case == "upload":
+        if not upload_id or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", upload_id):
+            raise ValueError("无效的上传 ID")
+        case_dir = os.path.join(UPLOAD_ROOT, upload_id)
+        if not os.path.isdir(case_dir):
+            raise ValueError("上传的数据不存在或已过期，请重新上传")
+        return case_dir
+    return CASE_DIRS.get(case, CASE_DIRS["small"])
 
 
 def _run_business(question, naive, case_dir, q):
@@ -126,11 +152,16 @@ def _run_generic(question, q):
         emit("done", {})
 
 
-def _event_source(question, case, naive):
+def _event_source(question, case, naive, upload_id=None):
     q = queue.Queue()
 
     def runner():
-        case_dir = CASE_DIRS.get(case, CASE_DIRS["small"])
+        try:
+            case_dir = _resolve_case_dir(case, upload_id)
+        except Exception as exc:  # noqa: BLE001
+            q.put(("error", {"message": str(exc)}))
+            q.put(("done", {}))
+            return
         if _looks_like_business_case(question):
             _run_business(question, naive, case_dir, q)
         else:
@@ -163,6 +194,56 @@ def health():
     return {"status": "ok"}
 
 
+def _write_upload(case_dir, name, content):
+    text = content if isinstance(content, str) else str(content)
+    if text.startswith("\ufeff"):
+        text = text[1:]
+    with open(os.path.join(case_dir, name), "w", encoding="utf-8-sig", newline="") as fh:
+        fh.write(text)
+
+
+@app.post("/api/upload")
+def upload(payload: dict):
+    files = payload.get("files") or {}
+    if not isinstance(files, dict):
+        return JSONResponse(status_code=400, content={"error": "files 必须是对象"})
+
+    # 校验必需列
+    for name, required in REQUIRED_COLUMNS.items():
+        content = files.get(name)
+        if not content:
+            continue
+        first_line = (content.lstrip("\ufeff").splitlines() or [""])[0]
+        columns = {c.strip() for c in first_line.split(",") if c.strip()}
+        missing = required - columns
+        if missing:
+            return JSONResponse(
+                status_code=400,
+                content={"error": f"{name} 缺少必需列：{', '.join(sorted(missing))}"},
+            )
+
+    case_id = uuid.uuid4().hex[:12]
+    case_dir = os.path.join(UPLOAD_ROOT, case_id)
+    os.makedirs(case_dir, exist_ok=True)
+
+    written = []
+    for name in EMPTY_HEADERS:
+        content = files.get(name)
+        if content:
+            _write_upload(case_dir, name, content)
+            written.append(name)
+        else:
+            _write_upload(case_dir, name, EMPTY_HEADERS[name])
+            written.append(name + "（空模板）")
+
+    with open(os.path.join(CASE_DIRS["small"], "business_rules.md"), "r", encoding="utf-8") as fh:
+        rules = fh.read()
+    with open(os.path.join(case_dir, "business_rules.md"), "w", encoding="utf-8") as fh:
+        fh.write(rules)
+
+    return JSONResponse({"case_id": case_id, "files": written})
+
+
 @app.get("/", response_class=HTMLResponse)
 @app.get("/console", response_class=HTMLResponse)
 def console():
@@ -171,5 +252,5 @@ def console():
 
 
 @app.get("/api/stream")
-def stream(question: str, case: str = "small", naive: int = 0):
-    return _event_source(question, case, bool(naive))
+def stream(question: str, case: str = "small", naive: int = 0, upload_id: str = ""):
+    return _event_source(question, case, bool(naive), upload_id)

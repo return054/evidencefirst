@@ -121,6 +121,12 @@ Then open `http://127.0.0.1:8001`. Tick "故障注入演示" to show the control
 rejected by the rule check and fixed on rework. Use the case dropdown to switch between the small
 passing demo and the large blocked case.
 
+To analyze your own data, click **上传CSV** and pick `orders.csv`, `order_items.csv`, `refunds.csv`
+and `products.csv` (the same column layout as `samples/business_case/`). The files are stored as a
+one-off case under `workspace/uploads/` and run through the same pipeline. Missing tables fall back
+to empty templates; `orders.csv` needs `order_id, order_date, gross_amount`, refunds need
+`refund_date, refund_amount`, and items need `order_id, unit_amount, unit`.
+
 ## Tests
 
 No API key needed:
