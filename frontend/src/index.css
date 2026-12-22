@@ -7,11 +7,44 @@ body,
 }
 
 .brand {
-  padding: 18px 16px;
   color: #22d3ee;
   font-weight: 700;
   letter-spacing: 1px;
-  font-size: 15px;
+  font-size: 16px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 20px;
+  border-bottom: 1px solid #1f2937;
+  background: #0c1118;
+}
+
+.nav {
+  display: flex;
+  gap: 6px;
+}
+
+.nav-item {
+  border: none;
+  background: transparent;
+  color: #8fa5c8;
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.nav-item:hover {
+  color: #dbe6f7;
+  background: #111827;
+}
+
+.nav-item.active {
+  color: #eef4ff;
+  background: #1d4ed8;
 }
 
 .console {

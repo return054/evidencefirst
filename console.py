@@ -51,6 +51,13 @@ REQUIRED_COLUMNS = {
 
 app = FastAPI(title="EvidenceFirst Console", version="1.0.0")
 
+
+@app.middleware("http")
+async def no_store(request, call_next):
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
 CHAT_SYSTEM_PROMPT = (
     "你是 EvidenceFirst 的对话助手。EvidenceFirst 是一个证据优先的业务数据分析与独立质量审查系统，"
     "由 Planner（口径规划）、Analyst（数据分析取证）、Reviewer（独立复核）三个 Agent 协作。"
