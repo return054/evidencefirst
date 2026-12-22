@@ -585,6 +585,11 @@ $("mode").addEventListener("change", (e) => setMode(e.target.value));
 $("send").addEventListener("click", sendChat);
 chatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
 $("run").addEventListener("click", run);
+
+setMode("analyze");
+setTimeout(() => {
+  if ($("mode").value === "analyze") run();
+}, 400);
 </script>
 </body>
 </html>
