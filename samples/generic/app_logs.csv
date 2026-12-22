@@ -1,0 +1,17 @@
+timestamp,level,service,user_id,latency_ms,message
+2026-12-01T10:01:02,INFO,payment,u-1001,42,payment succeeded
+2026-12-01T10:01:15,WARN,auth,u-1002,120,token expiring soon
+2026-12-01T10:02:03,ERROR,payment,u-1003,0,timeout at gateway
+2026-12-01T10:02:44,INFO,order,u-1001,31,order created
+2026-12-01T10:03:10,INFO,auth,u-1004,19,login success
+2026-12-01T10:03:21,WARN,payment,u-1005,860,retrying payment
+2026-12-01T10:04:02,INFO,payment,u-1006,55,payment succeeded
+2026-12-01T10:04:18,ERROR,order,u-1007,0,item out of stock
+2026-12-01T10:05:00,INFO,auth,u-1002,25,login success
+2026-12-01T10:05:31,INFO,payment,u-1008,44,payment succeeded
+2026-12-01T10:06:02,WARN,payment,u-1009,910,payment slow
+2026-12-01T10:06:48,INFO,order,u-1010,38,order created
+2026-12-01T10:07:12,ERROR,auth,u-1011,0,too many attempts
+2026-12-01T10:07:55,INFO,payment,u-1012,47,payment succeeded
+2026-12-01T10:08:23,INFO,payment,u-1013,,payment succeeded
+2026-12-01T10:09:01,WARN,order,u-1014,300,shipment delayed

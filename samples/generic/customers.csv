@@ -1,0 +1,16 @@
+customer_id,signup_date,age,income,city,is_active,notes
+c-0001,2024-01-15,28,85000,Shanghai,true,premium member
+c-0002,2024-02-03,34,120000,Beijing,true,corporate account
+c-0003,2024-02-19,41,,Shenzhen,false,churned
+c-0004,2024-03-08,23,52000,Shanghai,true,student plan
+c-0005,2024-03-27,37,98000,Hangzhou,true,referred by friend
+c-0006,2024-04-10,29,76000,Beijing,true,
+c-0007,2024-04-25,45,150000,Shenzhen,true,enterprise
+c-0008,2024-05-11,31,67000,Shanghai,false,inactive
+c-0009,2024-05-30,26,54000,Hangzhou,true,new user
+c-0010,2024-06-14,39,112000,Beijing,true,loyalty member
+c-0011,2024-07-02,33,,Chengdu,true,
+c-0012,2024-07-19,48,135000,Shenzhen,true,vip
+c-0013,2024-08-05,22,48000,Shanghai,true,student plan
+c-0014,2024-08-22,36,89000,Hangzhou,false,paused
+c-0015,2024-09-09,30,71000,Beijing,true,

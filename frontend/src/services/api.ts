@@ -113,3 +113,26 @@ export function runTrace(file: string): Promise<{ lines: string[] }> {
 export function evalsSummary(): Promise<Record<string, unknown>> {
   return getJson("/api/evals/summary");
 }
+
+export function genericSamples(): Promise<{ samples: string[] }> {
+  return getJson("/api/generic/samples");
+}
+
+export function genericFiles(id: string): Promise<{ files: string[] }> {
+  return getJson(`/api/generic/files?gid=${encodeURIComponent(id)}`);
+}
+
+export function genericProfile(id: string, file: string): Promise<Record<string, any>> {
+  return getJson(`/api/generic/profile?gid=${encodeURIComponent(id)}&file=${encodeURIComponent(file)}`);
+}
+
+export async function genericUpload(files: Record<string, string>): Promise<{ id: string; files: string[] }> {
+  const resp = await fetch("/api/generic/upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ files }),
+  });
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data.error || "上传失败");
+  return data;
+}

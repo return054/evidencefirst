@@ -21,6 +21,7 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 
 import business_analyst
+import generic_analyst
 import orchestrator
 from agents.planner import planner
 from agents.reviewer import reviewer
@@ -33,6 +34,8 @@ CASE_DIRS = {
 }
 UPLOAD_ROOT = os.path.join(ROOT, "workspace", "uploads")
 RUNS_DIR = os.path.join(ROOT, "workspace", "runs")
+GENERIC_ROOT = os.path.join(ROOT, "workspace", "generic")
+SAMPLES_GENERIC = os.path.join(ROOT, "samples", "generic")
 EMPTY_HEADERS = {
     "orders.csv": "order_id,order_date,gross_amount,status,payment_time\n",
     "order_items.csv": "item_id,order_id,product_id,quantity,unit_amount,unit\n",
@@ -397,6 +400,66 @@ def evals_summary():
                 except (OSError, json.JSONDecodeError):
                     pass
     return JSONResponse({"case_count": len(cases), "result_files": results})
+
+
+@app.post("/api/generic/upload")
+def generic_upload(payload: dict):
+    files = payload.get("files") or {}
+    if not files:
+        return JSONResponse(status_code=400, content={"error": "files 不能为空"})
+    gid = uuid.uuid4().hex[:12]
+    base = os.path.join(GENERIC_ROOT, gid)
+    os.makedirs(base, exist_ok=True)
+    written = []
+    for name, content in files.items():
+        safe = re.sub(r"[^A-Za-z0-9._-]", "_", name)
+        if not safe.lower().endswith(".csv"):
+            safe += ".csv"
+        text = content if isinstance(content, str) else str(content)
+        if text.startswith("\ufeff"):
+            text = text[1:]
+        with open(os.path.join(base, safe), "w", encoding="utf-8-sig", newline="") as fh:
+            fh.write(text)
+        written.append(safe)
+    return JSONResponse({"id": gid, "files": written})
+
+
+def _generic_files(gid):
+    base = SAMPLES_GENERIC if gid == "samples" else os.path.join(GENERIC_ROOT, gid)
+    if not os.path.isdir(base):
+        raise FileNotFoundError("数据不存在")
+    return sorted(n for n in os.listdir(base) if n.lower().endswith(".csv"))
+
+
+@app.get("/api/generic/samples")
+def generic_samples():
+    try:
+        return JSONResponse({"samples": _generic_files("samples")})
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse(status_code=404, content={"error": str(exc)})
+
+
+@app.get("/api/generic/files")
+def generic_files(gid: str):
+    if gid != "samples" and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", gid):
+        return JSONResponse(status_code=400, content={"error": "非法 ID"})
+    try:
+        return JSONResponse({"files": _generic_files(gid)})
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse(status_code=404, content={"error": str(exc)})
+
+
+@app.get("/api/generic/profile")
+def generic_profile(gid: str, file: str):
+    if gid != "samples" and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", gid):
+        return JSONResponse(status_code=400, content={"error": "非法 ID"})
+    if not re.fullmatch(r"[A-Za-z0-9._-]+\.csv", file):
+        return JSONResponse(status_code=400, content={"error": "非法文件名"})
+    base = SAMPLES_GENERIC if gid == "samples" else os.path.join(GENERIC_ROOT, gid)
+    path = os.path.join(base, file)
+    if not os.path.isfile(path):
+        return JSONResponse(status_code=404, content={"error": "文件不存在"})
+    return JSONResponse(generic_analyst.profile_csv(path))
 
 
 @app.get("/", response_class=HTMLResponse)
