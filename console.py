@@ -266,7 +266,11 @@ def chat(payload: dict):
     import llm
 
     try:
-        data = llm.chat([{"role": "system", "content": CHAT_SYSTEM_PROMPT}] + messages)
+        context = (payload.get("context") or "").strip()
+        system = CHAT_SYSTEM_PROMPT
+        if context:
+            system += "\n\n用户提供的数据背景与条件（后续回答须遵守，不得编造与背景冲突的事实）：\n" + context
+        data = llm.chat([{"role": "system", "content": system}] + messages)
         reply = llm.message_content(data).strip()
         return JSONResponse({"reply": reply})
     except Exception as exc:  # noqa: BLE001
@@ -480,11 +484,12 @@ def generic_analyze(payload: dict):
     gid = payload.get("gid") or "samples"
     file = payload.get("file") or ""
     question = (payload.get("question") or "").strip()
+    context = (payload.get("context") or "").strip()
     if not question:
         return JSONResponse(status_code=400, content={"error": "问题不能为空"})
     try:
         path = _generic_path(gid, file)
-        result = generic_agent.analyze(path, question)
+        result = generic_agent.analyze(path, question, context)
     except Exception as exc:  # noqa: BLE001
         return JSONResponse(status_code=500, content={"error": str(exc)})
 

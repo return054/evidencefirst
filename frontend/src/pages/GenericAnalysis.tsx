@@ -13,6 +13,7 @@ export default function GenericAnalysis() {
   const [file, setFile] = useState<string | undefined>("environment_monitoring_1000.csv");
   const [uploaded, setUploaded] = useState<Array<{ id: string; label: string }>>([]);
   const [question, setQuestion] = useState("哪个站点噪声最高？");
+  const [context, setContext] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<Record<string, any> | null>(null);
   const [error, setError] = useState("");
@@ -36,7 +37,7 @@ export default function GenericAnalysis() {
     setError("");
     setResult(null);
     try {
-      setResult(await genericAnalyze(gid, file, question));
+      setResult(await genericAnalyze(gid, file, question, context));
     } catch (err) {
       setError(String(err));
     } finally {
@@ -98,6 +99,13 @@ export default function GenericAnalysis() {
             <Button type="primary" loading={loading} onClick={run} block>分析</Button>
           </Col>
         </Row>
+        <TextArea
+          value={context}
+          onChange={(e) => setContext(e.target.value)}
+          placeholder="可选：数据背景与条件（字段含义、数据间关系、业务口径）。例如：humidity_pct 是相对湿度百分比，pm25_ug_m3 是 PM2.5 浓度。"
+          autoSize={{ minRows: 2, maxRows: 4 }}
+          style={{ marginTop: 12 }}
+        />
       </Card>
 
       {error && <Card size="small"><Text type="danger">{error}</Text></Card>}

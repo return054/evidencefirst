@@ -24,7 +24,7 @@ def infer_schema(rows, columns):
     return schema
 
 
-def plan(question, schema, rows):
+def plan(question, schema, rows, context=""):
     numeric = [c for c, t in schema.items() if t == "numeric"]
     categorical = [c for c, t in schema.items() if t in ("categorical", "id")]
     date_cols = [c for c, t in schema.items() if t == "date"]
@@ -41,6 +41,8 @@ def plan(question, schema, rows):
         "只能使用上面列出的列名。\n\n"
         f"用户问题：{question}"
     )
+    if context:
+        prompt += "\n\n用户提供的数据背景与条件（列含义、字段关系、业务规则，须遵守）：\n" + context
     for attempt in range(3):
         data = llm.json_chat(
             [{"role": "system", "content": prompt}, {"role": "user", "content": "请输出分析计划 JSON。"}],
@@ -187,7 +189,7 @@ def execute(rows, columns, schema, plan):
     }
 
 
-def review(question, outcome):
+def review(question, outcome, context=""):
     prompt = (
         "你是独立复核官。根据以下已核实的数据分析结果，判断结论是否被结果支持，并写一份面向用户的结论报告。"
         "只陈述结果支持的事实，不编造数字；数据不足以支持结论时用 BLOCKED。\n"
@@ -195,6 +197,8 @@ def review(question, outcome):
         f"用户问题：{question}\n"
         f"分析结果：{json.dumps(outcome, ensure_ascii=False)}"
     )
+    if context:
+        prompt += "\n\n用户提供的数据背景与条件：\n" + context
     data = llm.json_chat(
         [{"role": "system", "content": prompt}, {"role": "user", "content": "请输出复核结论 JSON。"}],
         temperature=0,
@@ -205,10 +209,10 @@ def review(question, outcome):
     }
 
 
-def analyze(path, question):
+def analyze(path, question, context=""):
     rows, columns = _rows(path)
     schema = infer_schema(rows, columns)
-    p = plan(question, schema, rows)
+    p = plan(question, schema, rows, context)
     outcome = execute(rows, columns, schema, p)
-    verdict = review(question, outcome)
+    verdict = review(question, outcome, context)
     return {"plan": p, "outcome": outcome, "verdict": verdict}

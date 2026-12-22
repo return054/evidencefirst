@@ -58,11 +58,11 @@ export async function uploadCsv(files: Record<string, string>): Promise<{ case_i
   return data;
 }
 
-export async function chat(messages: Array<{ role: string; content: string }>): Promise<string> {
+export async function chat(messages: Array<{ role: string; content: string }>, context?: string): Promise<string> {
   const resp = await fetch("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ messages, context: context || "" }),
   });
   const data = await resp.json();
   if (!resp.ok) throw new Error(data.error || "请求失败");
@@ -137,11 +137,11 @@ export async function genericUpload(files: Record<string, string>): Promise<{ id
   return data;
 }
 
-export async function genericAnalyze(gid: string, file: string, question: string): Promise<Record<string, any>> {
+export async function genericAnalyze(gid: string, file: string, question: string, context?: string): Promise<Record<string, any>> {
   const resp = await fetch("/api/generic/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ gid, file, question }),
+    body: JSON.stringify({ gid, file, question, context: context || "" }),
   });
   const data = await resp.json();
   if (!resp.ok) throw new Error(data.error || "分析失败");

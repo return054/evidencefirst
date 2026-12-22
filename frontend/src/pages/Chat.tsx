@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Button, Card, Input, Space, Spin } from "antd";
 import { chat } from "../services/api";
 
+const { TextArea } = Input;
+
 interface Msg {
   role: "user" | "assistant";
   content: string;
@@ -10,6 +12,7 @@ interface Msg {
 export default function Chat() {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
+  const [context, setContext] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function send() {
@@ -20,7 +23,7 @@ export default function Chat() {
     setInput("");
     setLoading(true);
     try {
-      const reply = await chat(next);
+      const reply = await chat(next, context);
       setMessages([...next, { role: "assistant", content: reply }]);
     } catch (err) {
       setMessages([...next, { role: "assistant", content: `出错：${String(err)}` }]);
@@ -31,6 +34,13 @@ export default function Chat() {
 
   return (
     <Card size="small" title="对话" style={{ maxWidth: 760, margin: "0 auto" }}>
+      <TextArea
+        value={context}
+        onChange={(e) => setContext(e.target.value)}
+        placeholder="可选：先告诉它这些数据是什么、字段含义、数据间关系、业务口径等。写一次，后续对话都会带上。"
+        autoSize={{ minRows: 2, maxRows: 5 }}
+        style={{ marginBottom: 12 }}
+      />
       <div style={{ minHeight: 360, maxHeight: 480, overflow: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
         {messages.map((m, i) => (
           <div
