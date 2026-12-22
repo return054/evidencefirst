@@ -459,6 +459,15 @@ def analyze(naive=False, case_dir=None):
             "mom": metrics["mom"],
         },
     }
+    total_rows = len(orders) + len(items) + len(refunds) + len(products)
+    raw_data = None
+    if total_rows <= 500:
+        raw_data = {
+            "orders": orders,
+            "items": items,
+            "refunds": refunds,
+            "products": products,
+        }
     execution_log = [
         f"environment: python {sys.version.split()[0]}",
         "command: python run_business_case.py",
@@ -526,6 +535,7 @@ def analyze(naive=False, case_dir=None):
         "reconciliation": reconciliation,
         "category_breakdown": category_breakdown,
         "status_breakdown": status_breakdown,
+        "raw_data": raw_data,
         "execution_log": execution_log,
         "data_preview": data_preview,
         "transformations": transformations,

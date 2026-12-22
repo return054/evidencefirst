@@ -51,6 +51,7 @@ def build_review_input(task, analysis, evidence, user_request, round_num):
             ],
             "execution_log": analysis.get("execution_log", []),
             "data_preview": analysis.get("data_preview", []),
+            "raw_data": analysis.get("raw_data"),
             "hash_records": analysis.get("hash_records", []),
             "reconciliation": analysis.get("reconciliation", {}),
             "business_rules_text": analysis.get("rules_text", ""),

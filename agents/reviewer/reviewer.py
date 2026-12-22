@@ -184,7 +184,8 @@ def review(review_input, log=None):
         + json.dumps(review_input, ensure_ascii=False)
     )
     out = llm.json_chat(
-        [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_msg}]
+        [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_msg}],
+        temperature=0,
     )
     log(f"[Reviewer] 原始裁决 {out.get('verdict')}\n", "tool")
     unified = to_unified(out, task_version, analysis_version)
