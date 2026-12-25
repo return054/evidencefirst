@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: evidencefirst
+    runtime: docker
+    dockerfilePath: ./Dockerfile.web
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DEEPSEEK_API_KEY
+        sync: false
