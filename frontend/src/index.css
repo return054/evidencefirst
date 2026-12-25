@@ -326,6 +326,13 @@ body {
   flex-direction: column;
 }
 
+.page-loading {
+  padding: 48px 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
 /* ---------- Shared surfaces ---------- */
 
 .panel {

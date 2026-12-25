@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import Chat from "./pages/Chat";
-import DataPage from "./pages/DataPage";
-import EvidencePage from "./pages/EvidencePage";
-import Evaluation from "./pages/Evaluation";
+
+const DataPage = lazy(() => import("./pages/DataPage"));
+const EvidencePage = lazy(() => import("./pages/EvidencePage"));
+const Evaluation = lazy(() => import("./pages/Evaluation"));
 import { useI18n, type I18nKey } from "./i18n";
 
 interface Tab {
@@ -134,10 +135,12 @@ export default function App() {
           </div>
         </header>
         <div className={"page-body" + (page === "chat" ? " chat-body" : "")}>
-          {page === "chat" && <Chat />}
-          {page === "data" && <DataPage />}
-          {page === "evidence" && <EvidencePage />}
-          {page === "eval" && <Evaluation />}
+          <Suspense fallback={<div className="page-loading">Loading…</div>}>
+            {page === "chat" && <Chat />}
+            {page === "data" && <DataPage />}
+            {page === "evidence" && <EvidencePage />}
+            {page === "eval" && <Evaluation />}
+          </Suspense>
         </div>
       </main>
     </div>
