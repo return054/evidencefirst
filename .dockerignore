@@ -6,3 +6,5 @@ __pycache__
 *.pyo
 .pytest_cache
 workspace
+frontend/node_modules
+frontend/dist
