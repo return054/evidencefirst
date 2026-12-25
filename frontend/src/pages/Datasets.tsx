@@ -18,7 +18,7 @@ export default function Datasets() {
 
   return (
     <div>
-      <Card size="small" title="数据集管理">
+      <Card size="small" title="数据集管理" className="glass-card">
         <Table
           size="small"
           rowKey="key"
@@ -39,13 +39,13 @@ export default function Datasets() {
         <Row gutter={12}>
           {Object.entries(metrics as Record<string, number>).map(([k, v]) => (
             <Col span={12} key={k}>
-              <Card size="small" style={{ marginBottom: 8 }}>
+              <Card size="small" className="glass-card" style={{ marginBottom: 8 }}>
                 <Statistic title={k} value={v} />
               </Card>
             </Col>
           ))}
         </Row>
-        <Card size="small" title="质量问题">
+        <Card size="small" title="质量问题" className="glass-card">
           {Object.entries(qc as Record<string, number>).map(([k, v]) => (
             <div key={k}>
               {k}：<b>{v}</b>

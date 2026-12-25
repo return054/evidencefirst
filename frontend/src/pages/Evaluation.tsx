@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Card, Collapse, Empty, Statistic } from "antd";
+import { Card, Col, Collapse, Empty, Row, Statistic } from "antd";
 import { evalsSummary } from "../services/api";
 
 export default function Evaluation() {
@@ -8,11 +8,20 @@ export default function Evaluation() {
   const results = (data.result_files || []) as Array<Record<string, any>>;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <Card size="small">
-        <Statistic title="Reviewer 挑战案例总数" value={Number(data.case_count || 0)} />
-      </Card>
-      <Card size="small" title="最近评测结果">
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <Row gutter={16}>
+        <Col span={12}>
+          <Card size="small" className="glass-card">
+            <Statistic title="Reviewer 挑战案例总数" value={Number(data.case_count || 0)} />
+          </Card>
+        </Col>
+        <Col span={12}>
+          <Card size="small" className="glass-card">
+            <Statistic title="评测结果文件" value={results.length} />
+          </Card>
+        </Col>
+      </Row>
+      <Card size="small" className="glass-card" title="最近评测结果">
         {results.length ? (
           <Collapse
             size="small"

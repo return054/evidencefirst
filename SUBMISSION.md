@@ -28,12 +28,12 @@ Up to 3 minutes. Script: `DEMO_SCRIPT.md`.
 
 ## Checklist
 
-- [ ] Track selected: Track 01
-- [ ] Project name: EvidenceFirst
-- [ ] Public GitHub repository with README and setup steps
+- [x] Track selected: Track 01
+- [x] Project name: EvidenceFirst
+- [x] Public GitHub repository with README and setup steps
 - [ ] Demo video (up to 3 minutes)
-- [ ] Demo clearly labels the fault-injection mode as a controlled demonstration
-- [ ] HTTP endpoint (`app.py`) + `Dockerfile` ready for Future AGI Code connect
+- [x] Demo clearly labels the fault-injection mode as a controlled demonstration
+- [x] HTTP endpoint (`app.py`) + `Dockerfile` ready for Future AGI Code connect
 - [ ] Future AGI tracing turned on
-- [ ] Small eval set (reviewer_case_manifest.json)
+- [x] Small eval set (reviewer_case_manifest.json)
 - [ ] Submit from Spaces dashboard before 7 January 2027, 23:59 IST

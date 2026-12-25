@@ -1,7 +1,12 @@
 import json
 import os
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
 
 import orchestrator
 
@@ -12,6 +17,7 @@ VALID_TASK = {
     "created_at": "2026-12-22T09:00:00+09:00",
     "created_by": "Planner Agent",
     "objective": "分析销售数据",
+    "source_files": ["agents/analyst/cases/DA-001-sales/data/sales_sample.csv"],
     "scope": {"included": ["agents/analyst/cases/DA-001-sales/data/sales_sample.csv"], "excluded": []},
     "authorization": {"max_level": "L1", "allowed_actions": ["读文件"], "prohibited_actions": []},
     "execution_steps": [

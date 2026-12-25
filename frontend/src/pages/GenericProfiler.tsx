@@ -82,7 +82,7 @@ export default function GenericProfiler() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {contextHolder}
-      <Card size="small">
+      <Card size="small" className="glass-card">
         <Row gutter={12} align="middle">
           <Col>
             <Select
@@ -112,7 +112,7 @@ export default function GenericProfiler() {
       </Card>
 
       {!file ? (
-        <Card size="small"><Empty description="选择或上传一个 CSV 文件" /></Card>
+        <Card size="small" className="glass-card"><Empty description="选择或上传一个 CSV 文件" /></Card>
       ) : (
         <>
           <Row gutter={12}>
@@ -122,25 +122,25 @@ export default function GenericProfiler() {
               ["重复行", p.duplicate_rows],
             ].map(([label, value]) => (
               <Col span={8} key={String(label)}>
-                <Card size="small"><Statistic title={label} value={Number(value || 0)} /></Card>
+                <Card size="small" className="glass-card"><Statistic title={label} value={Number(value || 0)} /></Card>
               </Col>
             ))}
           </Row>
           <Row gutter={12}>
             <Col span={12}>
-              <Card size="small" title="列类型分布">
+              <Card size="small" title="列类型分布" className="glass-card">
                 <div ref={typeChartRef} style={{ height: 240 }} />
               </Card>
             </Col>
             <Col span={12}>
-              <Card size="small" title="文件指纹">
+              <Card size="small" title="文件指纹" className="glass-card">
                 <Descriptions size="small" column={1}>
                   <Descriptions.Item label="SHA-256">{(p.sha256 || "").slice(0, 24)}…</Descriptions.Item>
                 </Descriptions>
               </Card>
             </Col>
           </Row>
-          <Card size="small" title="字段画像">
+          <Card size="small" title="字段画像" className="glass-card">
             <Table
               size="small"
               rowKey="name"

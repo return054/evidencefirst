@@ -13,12 +13,17 @@ createRoot(document.getElementById("root")!).render(
       theme={{
         algorithm: theme.darkAlgorithm,
         token: {
-          colorPrimary: "#4f8cff",
-          colorBgBase: "#0b0f14",
-          colorBgContainer: "#0c1118",
-          colorBorder: "#1f2937",
+          colorPrimary: "#5b8cff",
+          colorInfo: "#5b8cff",
+          colorBgBase: "#070b14",
+          colorBgContainer: "#0e1628",
+          colorBgElevated: "#121c33",
+          colorBorder: "#243049",
+          colorBorderSecondary: "rgba(148, 163, 184, 0.14)",
+          colorText: "#e8eefb",
+          colorTextSecondary: "#8fa0bf",
           borderRadius: 10,
-          fontFamily: "'Segoe UI', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif",
+          fontFamily: "'Inter', 'Segoe UI', system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif",
         },
       }}
     >

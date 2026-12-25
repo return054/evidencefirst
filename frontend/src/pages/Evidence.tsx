@@ -19,6 +19,7 @@ export default function Evidence() {
   return (
     <Card
       size="small"
+      className="glass-card"
       title="证据中心"
       extra={
         <Select

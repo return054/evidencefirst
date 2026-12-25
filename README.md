@@ -82,7 +82,7 @@ The wrong number in `--naive-demo` is a controlled, pre-announced fault injectio
 Requirements: Python 3.10+, `curl`, a DeepSeek API key.
 
 ```powershell
-cd evidencefirst
+cd future-agi-agent
 python -m pip install -r requirements.txt
 $env:DEEPSEEK_API_KEY = "sk-..."
 python run_business_case.py
@@ -125,15 +125,32 @@ Then open `http://localhost:5173`. The default page is a chat where you can desc
 questions, and run the Planner → Analyst → Reviewer pipeline with the conclusion report rendered in a
 side panel. Other pages cover profiling, datasets, traces, evidence, and evaluation.
 
+To serve the built frontend directly from the backend on port 8001:
+
+```powershell
+cd frontend
+npm run build
+cd ..
+python -m uvicorn console:app --host 0.0.0.0 --port 8001
+```
+
+Then open `http://localhost:8001`.
+
 ## Tests
 
-No API key needed:
+No API key needed (run from the project root):
 
 ```powershell
 python tests/business_case_consistency.py
 python tests/workflow_tests.py
 python tests/large_case_consistency.py
 python shared/schemas/schema_selftest.py
+python tests/planner_selftest.py
+python tests/analyst_selftest.py
+python tests/reviewer_selftest.py
+python tests/orchestrator_selftest.py
+python tests/llm_selftest.py
+python agents/analyst/tests/test_core.py
 ```
 
 ## Repository structure

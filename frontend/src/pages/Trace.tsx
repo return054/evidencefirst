@@ -27,6 +27,7 @@ export default function Trace() {
   return (
     <Card
       size="small"
+      className="glass-card"
       title="执行追踪"
       extra={
         <Select
