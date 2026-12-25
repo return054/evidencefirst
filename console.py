@@ -18,6 +18,7 @@ import uuid
 from datetime import datetime
 
 from fastapi import FastAPI
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 
 import business_analyst
@@ -50,6 +51,7 @@ REQUIRED_COLUMNS = {
 }
 
 app = FastAPI(title="EvidenceFirst Console", version="1.0.0")
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 @app.middleware("http")
