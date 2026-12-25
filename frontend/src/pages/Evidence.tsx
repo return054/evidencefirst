@@ -2,8 +2,10 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, Descriptions, Empty, List, Select, Tag } from "antd";
 import { listRuns, runDetail } from "../services/api";
+import { useI18n } from "../i18n";
 
 export default function Evidence() {
+  const { t } = useI18n();
   const runs = useQuery({ queryKey: ["runs"], queryFn: listRuns });
   const [file, setFile] = useState<string | undefined>();
   const detail = useQuery({
@@ -20,11 +22,11 @@ export default function Evidence() {
     <Card
       size="small"
       className="glass-card"
-      title="证据中心"
+      title={t("ev.title")}
       extra={
         <Select
           style={{ width: 320 }}
-          placeholder="选择运行记录"
+          placeholder={t("ev.selectRun")}
           value={file}
           onChange={setFile}
           options={(runs.data?.runs || []).map((r) => ({ label: r.file, value: r.file }))}
@@ -32,7 +34,7 @@ export default function Evidence() {
       }
     >
       {!file ? (
-        <Empty description="选择一次运行记录查看证据" />
+        <Empty description={t("ev.pickEvidence")} />
       ) : (
         <>
           <List

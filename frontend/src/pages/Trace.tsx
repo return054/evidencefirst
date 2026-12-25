@@ -2,8 +2,10 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, Empty, Select, Tag, Timeline } from "antd";
 import { listRuns, runTrace } from "../services/api";
+import { useI18n } from "../i18n";
 
 export default function Trace() {
+  const { t } = useI18n();
   const runs = useQuery({ queryKey: ["runs"], queryFn: listRuns });
   const [file, setFile] = useState<string | undefined>();
   const trace = useQuery({
@@ -28,11 +30,11 @@ export default function Trace() {
     <Card
       size="small"
       className="glass-card"
-      title="执行追踪"
+      title={t("ev.traceTitle")}
       extra={
         <Select
           style={{ width: 320 }}
-          placeholder="选择运行记录"
+          placeholder={t("ev.selectRun")}
           value={file}
           onChange={setFile}
           options={(runs.data?.runs || []).map((r) => ({ label: r.file, value: r.file }))}
@@ -40,7 +42,7 @@ export default function Trace() {
       }
     >
       {!file ? (
-        <Empty description="选择一次运行记录查看追踪" />
+        <Empty description={t("ev.pickTrace")} />
       ) : (
         <Timeline
           items={events.map((e, i) => ({
